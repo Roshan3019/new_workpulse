@@ -15,12 +15,16 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
   const { state, refresh } = useWorkspaceContext();
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
+  // Anyone signed in (including users who still need onboarding) leaves /login.
+  // Onboarding is not a public page, so it renders at /today.
+  const signedIn = state.status === "ready" || state.status === "needs_onboarding" || state.status === "error";
+
   useEffect(() => {
     if (state.status === "signed_out" && !isPublic) router.replace("/login");
-    if (state.status === "ready" && isPublic) router.replace("/today");
-  }, [state.status, isPublic, router]);
+    if (signedIn && isPublic) router.replace("/today");
+  }, [state.status, signedIn, isPublic, router]);
 
-  if (isPublic) return <>{children}</>;
+  if (isPublic && !signedIn) return <>{children}</>;
 
   if (state.status === "config_missing") return <Message text={S.auth.configMissing} />;
   if (state.status === "loading" || state.status === "signed_out") return <Message text={S.auth.loading} />;
