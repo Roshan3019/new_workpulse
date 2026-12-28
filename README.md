@@ -24,6 +24,12 @@ Admin has exactly three main screens, plus People/Settings in the profile menu:
 ## Environment (Phase 2)
 Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key only; never put the service-role key in the app). Without them the app shows a "not connected" message. Database schema lives in `supabase/migrations/`; RLS checks live in `supabase/tests/rls_isolation.sql`.
 
+## Sign-in and demo data
+- Email/password and **Continue with Google** both sign in on `/login`. Email sign-up is auto-confirmed.
+- First sign-in shows onboarding: **Start with demo data** (creates a sample studio with you as owner), create a studio, accept an invite, or join by code.
+- Live updates: changes to tasks, schedule blocks, leave, comments, teams and clients reach open screens without a refresh.
+- **Google setup (owner, once):** in Google Cloud Console create an OAuth client (type Web application) with authorised redirect URI `https://aonldoigthreotjydomx.supabase.co/auth/v1/callback`. In the Supabase dashboard → Authentication → Sign In / Providers → Google, enable it and paste the client ID and secret. Keep the secret out of the repo and chat.
+
 ## Run it
 
 ```bash

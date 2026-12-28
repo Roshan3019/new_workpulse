@@ -50,12 +50,16 @@ Done and verified:
 - Onboarding SQL path verified against the live project as an authenticated owner and member (rolled back).
 - Unit tests: 28 passing (adds row-mapping tests).
 
+Added since:
+- Migration 5 (`phase2_realtime_demo`): realtime publication for studio tables (RLS still applies per subscriber), demo teammate accounts, and `create_demo_studio()` — a signed-in user with no studio gets a demo studio (7 active/inactive teammates, 10 tasks, 12 schedule blocks, leave, comments). Verified in a rolled-back transaction.
+- Google sign-in button on `/login` (needs the Google provider enabled in Supabase; see README). Email sign-in still works.
+- Live updates: the app subscribes to studio changes and reloads quietly (debounced); task panel refreshes comments and links.
+
 Still to do:
-- Demo workspace seed (not yet created — a new user must create a studio or be invited).
 - Leave approval UI for admins and member "I'm busy"/leave filing (My Day buttons are still local toggles).
 - Done / in-review status changes from My Day and the Task panel.
 - Member view restrictions in routes (members can open admin pages; RLS limits data but the screens are not hidden).
-- Playwright e2e assumes a signed-in demo session; update once the seed exists. Browsers are unavailable in this sandbox.
+- Playwright e2e assumes a signed-in demo session; update once a test account exists. Browsers are unavailable in this sandbox.
 - Manual: connect the GitHub repo in Vercel (see Deployment above).
 
 ### Phase log

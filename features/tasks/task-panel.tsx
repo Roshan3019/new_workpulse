@@ -30,20 +30,20 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<TaskDetailData>({ comments: [], links: [], activity: [] });
   const ws = useWorkspace();
-  const { people, clients, workBlocks, me } = ws;
-  const ctx = { supabase: ws.supabase, studioId: ws.studioId, userId: me.userId };
+  const { people, clients, workBlocks, me, revision, supabase } = ws;
+  const ctx = { supabase, studioId: ws.studioId, userId: me.userId };
 
   async function reloadDetail() {
-    setDetail(await loadTaskDetail(ws.supabase, task.id));
+    setDetail(await loadTaskDetail(supabase, task.id));
   }
   useEffect(() => {
     let active = true;
-    loadTaskDetail(ws.supabase, task.id)
+    loadTaskDetail(supabase, task.id)
       .then((d) => active && setDetail(d))
       .catch((err) => active && setError(err instanceof Error ? err.message : "Could not load this task."));
     return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [task.id]);
+    // Reload when the task id changes or realtime reports a studio change.
+  }, [supabase, task.id, revision]);
 
   async function sendComment() {
     if (!comment.trim()) return;

@@ -77,6 +77,15 @@ export function Onboarding({ session }: { session: Session }) {
     });
   }
 
+  async function startDemo() {
+    if (!supabase) return;
+    await run(async () => {
+      const { error: err } = await supabase.rpc("create_demo_studio");
+      if (err) throw err;
+      await refresh();
+    });
+  }
+
   async function acceptInvite(id: string) {
     if (!supabase) return;
     await run(async () => {
@@ -127,6 +136,14 @@ export function Onboarding({ session }: { session: Session }) {
           </ul>
         </section>
       )}
+
+      <section className="mt-6 rounded-card bg-bg p-4">
+        <h2 className="font-semibold">{S.onboarding.demoTitle}</h2>
+        <p className="hint mt-1">{S.onboarding.demoBody}</p>
+        <Button className="mt-3" variant="secondary" onClick={startDemo} disabled={busy}>
+          {busy ? S.onboarding.demoWorking : S.onboarding.demoButton}
+        </Button>
+      </section>
 
       <section className="mt-6">
         <h2 className="font-semibold">{S.onboarding.createTitle}</h2>
