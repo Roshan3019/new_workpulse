@@ -1,0 +1,266 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { X, ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { useAssign } from "./assign-store";
+import { Button } from "@/components/ui/button";
+import { S } from "@/lib/strings";
+import { useWorkspace, useWorkspaceContext } from "@/lib/data/workspace-context";
+import { createTaskFromAssign } from "@/lib/data/mutations";
+import { rankPeopleByFree, busyItemsFor } from "@/lib/rules";
+import { fmtWallRange, hhmmToMin, toHHMM, todayKey } from "@/lib/time";
+import { cn } from "@/lib/cn";
+
+const steps = [S.assign.stepWhat, S.assign.stepWhen, S.assign.stepWho];
+
+/** Renders only when a studio workspace is loaded, so public pages (login) never touch workspace data. */
+export function AssignPanel() {
+  const { state } = useAssign();
+  const { state: session } = useWorkspaceContext();
+  if (!state.open || session.status !== "ready") return null;
+  return <AssignPanelBody />;
+}
+
+function AssignPanelBody() {
+  const { state, setState, close, reset } = useAssign();
+  const ws = useWorkspace();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  async function create() {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await createTaskFromAssign({ supabase: ws.supabase, studioId: ws.studioId, userId: ws.me.userId }, state);
+      await ws.refresh();
+      close();
+      reset();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Could not create the task.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) { if (e.key === "Escape") close(); }
+    if (state.open) document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [state.open, close]);
+  useEffect(() => {
+    if (state.open) {
+      document.body.style.overflow = "hidden";
+      return () => { document.body.style.overflow = ""; };
+    }
+  }, [state.open]);
+
+  if (!state.open) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={S.assign.title}>
+      <div className="absolute inset-0 bg-black/30" onClick={close} />
+      <div className="absolute inset-x-0 bottom-0 top-16 md:inset-y-0 md:left-auto md:right-0 md:w-[480px] bg-surface md:border-l border-t md:border-t-0 border-border md:rounded-none rounded-t-2xl shadow-lg flex flex-col">
+        <header className="flex items-center justify-between px-5 h-14 border-b border-border">
+          <div className="font-semibold">{S.assign.title}</div>
+          <button onClick={close} className="touch-target inline-flex items-center justify-center rounded-card text-secondary hover:bg-bg" aria-label={S.taskPanel.close}><X size={20} /></button>
+        </header>
+        <StepIndicator step={state.step} />
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {state.step === 1 && <StepWhat />}
+          {state.step === 2 && <StepWhen />}
+          {state.step === 3 && <StepWho />}
+          {saveError && <p role="alert" className="mt-3 text-sm text-overdue-fg">{saveError}</p>}
+        </div>
+        <footer className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
+          {state.step > 1 ? (
+            <Button variant="secondary" size="sm" onClick={() => setState({ step: (state.step - 1) as 1 | 2 | 3 })}><ChevronLeft size={16} /> {S.assign.back}</Button>
+          ) : <span />}
+          {state.step < 3 ? (
+            <Button size="sm" onClick={() => { if (state.step === 1 && !state.title.trim()) return; setState({ step: (state.step + 1) as 2 | 3 }); }}>
+              {S.assign.next} <ChevronRight size={16} />
+            </Button>
+          ) : (
+            <Button size="sm" onClick={create} disabled={saving || !state.title.trim() || (!state.scheduleLater && !state.personId)}>
+              <Check size={16} /> {S.assign.create}
+            </Button>
+          )}
+        </footer>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function StepIndicator({ step }: { step: number }) {
+  return (
+    <ol className="flex items-center gap-2 px-5 py-3 border-b border-border" aria-label="Steps">
+      {steps.map((label, i) => {
+        const n = i + 1;
+        const active = n === step;
+        return (
+          <li key={label} className={cn("flex items-center gap-2 text-[13px]", active ? "text-ink font-medium" : "text-secondary")}>
+            <span className={cn("inline-flex h-6 w-6 items-center justify-center rounded-full text-xs", active ? "bg-primary text-white" : "bg-bg text-secondary")}>{n}</span>
+            {label}
+            {i < steps.length - 1 && <span className="h-px w-6 bg-border" aria-hidden />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+  return (
+    <label className="block">
+      <span className="label block mb-1.5">{label}</span>
+      {children}
+      {hint && <span className="hint block mt-1">{hint}</span>}
+    </label>
+  );
+}
+
+const inputCls = "w-full h-11 rounded-card border border-border bg-surface px-3 text-sm placeholder:text-secondary focus:border-primary";
+
+function StepWhat() {
+  const { state, setState } = useAssign();
+  const { clients, teams } = useWorkspace();
+  return (
+    <div className="space-y-4">
+      <Field label={S.assign.titleLabel}>
+        <input className={inputCls} value={state.title} onChange={(e) => setState({ title: e.target.value })} placeholder={S.assign.titlePlaceholder} autoFocus />
+      </Field>
+      <Field label={S.assign.clientLabel}>
+        <input
+          className={inputCls}
+          list="assign-client-options"
+          autoComplete="off"
+          placeholder={S.assign.pickOrCreate}
+          value={state.clientId ? (clients.find((c) => c.id === state.clientId)?.name ?? "") : state.newClientName}
+          onChange={(e) => {
+            const name = e.target.value;
+            const match = clients.find((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase());
+            setState({ clientId: match?.id ?? null, newClientName: match ? "" : name });
+          }}
+        />
+        <datalist id="assign-client-options">
+          {clients.map((c) => <option key={c.id} value={c.name} />)}
+        </datalist>
+      </Field>
+      <Field label={S.assign.dueLabel}>
+        <input type="date" className={inputCls} value={state.dueDate} onChange={(e) => setState({ dueDate: e.target.value })} />
+      </Field>
+      <details className="card p-4">
+        <summary className="text-sm font-medium cursor-pointer">Optional details</summary>
+        <div className="mt-3 space-y-4">
+          <Field label={S.assign.notesLabel}>
+            <textarea className={cn(inputCls, "h-20 py-2")} value={state.notes} onChange={(e) => setState({ notes: e.target.value })} />
+          </Field>
+          <Field label={S.assign.priorityLabel}>
+            <div className="flex gap-2">
+              {(["normal", "urgent"] as const).map((p) => (
+                <button key={p} type="button" onClick={() => setState({ priority: p })} className={cn("h-11 px-4 rounded-card border text-sm", state.priority === p ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary")}>
+                  {p === "normal" ? S.assign.normal : S.assign.urgent}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Field label={S.assign.teamLabel}>
+            <select className={inputCls} value={state.teamId ?? ""} onChange={(e) => setState({ teamId: e.target.value || null })}>
+              <option value="">{S.tasks.all}</option>
+              {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </Field>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" className="mt-1 h-5 w-5" checked={state.needsReview} onChange={(e) => setState({ needsReview: e.target.checked })} />
+            <span>
+              <span className="label block">{S.assign.needsReviewLabel}</span>
+              <span className="hint block">{S.assign.needsReviewHelp}</span>
+            </span>
+          </label>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+function StepWhen() {
+  const { state, setState } = useAssign();
+  useEffect(() => {
+    if (!state.date) setState({ date: todayKey() });
+  }, [state.date, setState]);
+  const hoursToTimes = (h: number) => {
+    const start = hhmmToMin(state.start);
+    const end = start + h * 60;
+    setState({ start: toHHMM(start), end: toHHMM(end) });
+  };
+  return (
+    <div className="space-y-4">
+      <Field label={S.assign.dateLabel}>
+        <input type="date" className={inputCls} value={state.date} onChange={(e) => setState({ date: e.target.value })} />
+      </Field>
+      <Field label={S.assign.hoursLabel}>
+        <div className="flex flex-wrap gap-2">
+          {[1, 2, 3, 4, 6, 8].map((h) => (
+            <button key={h} type="button" onClick={() => hoursToTimes(h)} className={cn("h-11 px-4 rounded-card border text-sm", state.hours === h ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary")}>{h}h</button>
+          ))}
+        </div>
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={S.assign.startLabel}><input type="time" step={900} className={inputCls} value={state.start} onChange={(e) => setState({ start: e.target.value })} /></Field>
+        <Field label={S.assign.endLabel}><input type="time" step={900} className={inputCls} value={state.end} onChange={(e) => setState({ end: e.target.value })} /></Field>
+      </div>
+      <label className="flex items-center gap-3 card p-4">
+        <input type="checkbox" className="h-5 w-5" checked={state.scheduleLater} onChange={(e) => setState({ scheduleLater: e.target.checked })} />
+        <span className="text-sm">{S.assign.scheduleLater}</span>
+      </label>
+    </div>
+  );
+}
+
+function StepWho() {
+  const { state, setState } = useAssign();
+  const { people, tasks, workBlocks, unavailability, holidays } = useWorkspace();
+  const startMin = hhmmToMin(state.start);
+  const endMin = hhmmToMin(state.end);
+  const dateKey = state.date || todayKey();
+  const isHoliday = holidays.some((h) => h.date === dateKey);
+
+  const busyByPerson = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof busyItemsFor>>();
+    for (const p of people) map.set(p.id, busyItemsFor(p.id, workBlocks, unavailability, tasks, dateKey));
+    return map;
+  }, [dateKey, people, tasks, workBlocks, unavailability]);
+
+  const ranked = useMemo(() => rankPeopleByFree(people, dateKey, isHoliday, busyByPerson, startMin, endMin), [people, dateKey, isHoliday, busyByPerson, startMin, endMin]);
+
+  const selected = people.find((p) => p.id === state.personId) ?? null;
+  const selectedConflict = selected ? (state.conflict ?? (ranked.find((r) => r.person.id === selected.id)?.conflict ?? null)) : null;
+
+  return (
+    <div className="space-y-3">
+      <p className="hint">{S.assign.whoHelp}</p>
+      <ul className="space-y-2">
+        {ranked.map(({ person, free, conflict }) => {
+          const active = state.personId === person.id;
+          return (
+            <li key={person.id}>
+              <button
+                type="button"
+                onClick={() => setState({ personId: person.id, conflict: free ? null : conflict })}
+                className={cn("w-full text-left card px-4 py-3 flex items-center gap-3", active && "border-primary ring-1 ring-primary")}
+                aria-pressed={active}
+              >
+                <span className="flex-1">
+                  <span className="block font-medium">{person.name}</span>
+                  <span className={cn("block text-[13px]", free ? "text-free-fg" : "text-secondary")}>
+                    {free ? `${S.assign.freeSlot} ${fmtWallRange(startMin, endMin)}` : conflict ?? S.assign.conflict}
+                  </span>
+                </span>
+                {!free && <span className="text-[13px] text-warn-fg bg-warn-bg rounded-full px-2 py-0.5">{S.assign.conflict}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {selected && selectedConflict && <p className="text-[13px] text-warn-fg bg-warn-bg rounded-card px-3 py-2">{selectedConflict}</p>}
+      {state.scheduleLater && <p className="hint">{S.assign.scheduleLater}</p>}
+    </div>
+  );
+}
