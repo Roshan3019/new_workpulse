@@ -2,6 +2,8 @@
 
 DayBoard is a calm scheduling app for small creative studios. An owner or admin can see who is free at a glance, assign a task into a free slot, and open any date to check availability — without spreadsheets, chats, or complicated dashboards.
 
+**Live demo:** https://dayboard-liart.vercel.app (Vercel project `dayboard`, deployed from branch `arena/f4a14d18-new-workpulse` for client review; sample data only — resets on reload).
+
 **Phase 1 (this build) is a clickable prototype:** Next.js + Tailwind + Radix, invented sample data for a fictional studio ("Cinegem Studio"), and **no database**. Nothing is saved between reloads. The goal of this phase is to validate the screens and flow before any real data layer exists.
 
 ## Screens

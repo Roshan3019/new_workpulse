@@ -2,7 +2,7 @@
 
 ## Phase 1 — Prototype (in review)
 
-Status: **built and verified; awaiting client approval before Phase 2.**
+Status: **built, verified, and deployed to Vercel for client review; awaiting approval before Phase 2.**
 
 ### Done
 - Project scaffold: Next.js 15 + React 19 + Tailwind 3 + Radix, Vitest, Playwright config, CI workflow (typecheck → lint → test → build).
@@ -33,6 +33,10 @@ Invented "Cinegem Studio": 8 people, 3 teams (Edit/Design/Motion), 5 clients, 10
 1. Find who is free → Today (free people first, exact free ranges).
 2. Assign a task → any free slot's Assign button (or the primary button) → What/When/Who → Create.
 3. Open a date → Calendar grid → day detail.
+
+### Deployment
+- Vercel project **dayboard** (team: Roshan's Projects), production URL https://dayboard-liart.vercel.app (also dayboard-roshan-s-projects-7d15.vercel.app), deployed from commit `9dc161e` on `arena/f4a14d18-new-workpulse`. Verified live (Calendar Gantt + Today serve correctly).
+- One manual step remains for the owner: connect the GitHub repo in the Vercel project (Settings → Git → Connect Repository → `Roshan3019/new_workpulse`) so future pushes auto-deploy (branch previews; production from `main`). The Vercel GitHub App needs access to this repo first.
 
 ### Change log
 - Pre-Phase-2 change (client request): Calendar day view changed from vertical per-person lists to horizontal Gantt-style task bars. Unit tests added for the timeline layout maths (axis range, bar clipping/positioning); e2e smoke test now also asserts the timeline renders and a bar opens the task panel. Typecheck, lint, tests (21), and build re-verified.
