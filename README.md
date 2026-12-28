@@ -21,6 +21,9 @@ Admin has exactly three main screens, plus People/Settings in the profile menu:
 
 **Assign panel** (opens from any screen's primary button, or prefilled from a free slot on Today/Calendar): three steps — *What* (title, client, due date), *When* (date, hours/start/end in 15-minute steps, or "Schedule later"), *Who* (people ranked free-first for that exact window, with conflicts explained in plain words).
 
+## Environment (Phase 2)
+Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key only; never put the service-role key in the app). Without them the app shows a "not connected" message. Database schema lives in `supabase/migrations/`; RLS checks live in `supabase/tests/rls_isolation.sql`.
+
 ## Run it
 
 ```bash

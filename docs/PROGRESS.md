@@ -42,8 +42,22 @@ Invented "Cinegem Studio": 8 people, 3 teams (Edit/Design/Motion), 5 clients, 10
 - Client-requested redesign of Today: replaced text-heavy rows with visuals — KPI cards with avatar stacks, "free people by hour" bar chart (with most-free insight line and current-hour highlight), "tasks by status" horizontal bars (overdue/review insight line), and per-person mini day timelines (task bars clickable, green free slots clickable to assign prefilled). Numbers are always shown as real counts; no percentages/utilisation. Unit tests added for the free-by-hour computation.
 - Pre-Phase-2 change (client request): Calendar day view changed from vertical per-person lists to horizontal Gantt-style task bars. Unit tests added for the timeline layout maths (axis range, bar clipping/positioning); e2e smoke test now also asserts the timeline renders and a bar opens the task panel. Typecheck, lint, tests (21), and build re-verified.
 
-### Remaining for Phase 2 (not started — needs approval)
-Database (Supabase Postgres + RLS), auth, real data layer replacing `lib/sample-data.ts`, migrations, and wiring mutations (create task/block, approve leave, done/review flows).
+### Phase 2 — Database, login, people (in progress)
+Done and verified:
+- Supabase project **DayBoard** (`aonldoigthreotjydomx`, ap-south-1). Migrations 1–4 applied: identity/tenants (studios, memberships, teams, clients, invites, join requests, holidays), tasks (tasks, work blocks, unavailability, comments, links, activity), membership hardening (admin-only membership writes, own-hours RPC, immutable email), invite preview RPC.
+- RLS isolation test (`supabase/tests/rls_isolation.sql`) passes: no cross-studio access, members see only their own/assigned tasks, no self-promotion, leave filed as pending only, invites and join codes work.
+- App: `/login` (sign in / sign up), workspace provider + gate, onboarding (create studio, accept emailed invite, join by studio code → waits for admin approval). Today, Calendar, Tasks, My Day, Gantt, person cards, Assign panel and Task panel read the live workspace. Assign creates tasks + work blocks; task comments and links persist. People (invites, join code, activate/deactivate) and Settings (studio hours, teams, clients, holidays) are real.
+- Onboarding SQL path verified against the live project as an authenticated owner and member (rolled back).
+- Unit tests: 28 passing (adds row-mapping tests).
+
+Still to do:
+- Demo workspace seed (not yet created — a new user must create a studio or be invited).
+- Leave approval UI for admins and member "I'm busy"/leave filing (My Day buttons are still local toggles).
+- Done / in-review status changes from My Day and the Task panel.
+- Member view restrictions in routes (members can open admin pages; RLS limits data but the screens are not hidden).
+- Playwright e2e assumes a signed-in demo session; update once the seed exists. Browsers are unavailable in this sandbox.
+- Manual: connect the GitHub repo in Vercel (see Deployment above).
 
 ### Phase log
 - Phase 1: prototype built, verified, preview deployed — awaiting approval.
+- Phase 2: database + auth + live data wired; demo seed and leave/status flows remaining.
