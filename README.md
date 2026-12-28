@@ -1,1 +1,50 @@
-# new_workpulse
+# DayBoard
+
+DayBoard is a calm scheduling app for small creative studios. An owner or admin can see who is free at a glance, assign a task into a free slot, and open any date to check availability — without spreadsheets, chats, or complicated dashboards.
+
+**Phase 1 (this build) is a clickable prototype:** Next.js + Tailwind + Radix, invented sample data for a fictional studio ("Cinegem Studio"), and **no database**. Nothing is saved between reloads. The goal of this phase is to validate the screens and flow before any real data layer exists.
+
+## Screens
+
+Admin has exactly three main screens, plus People/Settings in the profile menu:
+
+| Screen | Route | What it answers |
+| --- | --- | --- |
+| Today | `/today` | Who is free right now, who is working now, and what is overdue — free people first, with real times. |
+| Calendar | `/calendar` | Open any date (month grid + day detail) and see each person's work blocks and free slots. |
+| Tasks | `/tasks` | Tasks by status (Overdue / Pending / In progress / In review / Done) with search and person/client filters. Click a task for notes, schedule, comments, links, history. |
+| My Day | `/my-day` | Member view (mobile-first): what you're on now, what's next, your tasks. |
+| People | `/people` | Placeholder list (profile menu). |
+| Settings | `/settings` | Placeholder: working hours, teams, clients, holidays (profile menu). |
+
+**Assign panel** (opens from any screen's primary button, or prefilled from a free slot on Today/Calendar): three steps — *What* (title, client, due date), *When* (date, hours/start/end in 15-minute steps, or "Schedule later"), *Who* (people ranked free-first for that exact window, with conflicts explained in plain words).
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:3000  → redirects to /today
+```
+
+## Verify
+
+A phase is only done when all four pass:
+
+```bash
+npm run typecheck  # tsc --noEmit
+npm run lint       # eslint .
+npm run test       # vitest (pure scheduling rules + day builder)
+npm run build      # next build
+```
+
+## Rules that shape the product
+
+See [`AGENTS.md`](./AGENTS.md) — the full product/design ruleset (simplicity first, no percentages or capacity bars, real times instead of scores, one question per place, plain language). Please don't add features that break these rules without updating that file first.
+
+## Not in Phase 1
+
+Database/auth/RLS, email or WhatsApp notifications, billing, time tracking, reports/analytics, sync, recurring tasks, chat. Phase 2 adds the database (Supabase) behind the same screens and rules; see `.env.example` for the keys it will need.
+
+## Data
+
+Sample data is invented and anchored to "today" so the prototype always looks alive (`lib/sample-data.ts`). Times are stored as UTC ISO instants and displayed in the workspace timezone (default Asia/Kolkata). Overdue is always calculated, never stored.

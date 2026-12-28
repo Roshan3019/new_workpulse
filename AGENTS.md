@@ -1,0 +1,40 @@
+# AGENTS.md — DayBoard product rules
+
+These rules are the contract for every phase. If a feature idea conflicts with a rule here, the rule wins. Update this file only when the user explicitly agrees to change a rule.
+
+## Simplicity rules (override feature ideas)
+
+- **One question, one place.** Never show the same information in two widgets. If two screens/areas answer the same question, one of them is wrong — remove or merge it.
+- **Admin has exactly 3 main screens:** Today, Calendar, Tasks. People and Settings live in the profile menu only.
+- **One primary button per screen.** Everything else is secondary/ghost.
+- **No percentages, capacity bars, utilisation scores, heatmaps, or hour-painting grids** — ever. Show **plain words and real times** ("Free 2:00–5:00 PM", "Working · Packaging mockups until 4:00 PM").
+- **Details only after a click.** Lists are scannable summaries; depth lives in the task side panel / day detail.
+- **Every empty state says what to do next** ("Nothing scheduled. Use Assign to add work.").
+- **Status always has a word, never colour alone.** Colour is decoration; the label carries meaning. Client/person colours only as a small bar or dot.
+- **No emoji icons.** Use Lucide icons. All UI text lives in `lib/strings.ts` (one file) so screens can be translated later.
+
+## Scheduling rules
+
+- Times are stored as UTC ISO instants (`timestamptz` in Phase 2) and displayed in the workspace timezone (default **Asia/Kolkata**).
+- Time picking is in **15-minute steps**.
+- **Overdue is calculated, never stored** (past due + not done).
+- **Free time = working hours − scheduled blocks − approved leave − busy − holidays.** Nothing else counts.
+- **One person cannot have two overlapping work blocks.** Conflicts are explained in plain words ("Sara is On leave …", "Dev is working on X 1:00–4:00 PM").
+- In the Assign panel, people who are free for the exact requested window come first.
+- Never cache across tenants (Phase 2 multi-tenancy).
+
+## Design rules
+
+- Palette (exact): background `#F7F8FA`, surface `#FFFFFF`, border `#E3E6EB`, text `#16181D`, secondary text `#5B6270`, primary `#2F5BEA` (white text), free `#0F7047` on `#E7F6EE`, warning `#8A5A00` on `#FFF3D6`, overdue `#B42318` on `#FDECEA`.
+- Font: Figtree. Body ≥16px, nothing below 13px.
+- Spacing on a 4/8 grid. Radius 12px cards. Light shadows only.
+- Desktop: slim left sidebar. Phone: bottom tab bar. Touch targets ≥44px.
+- Accessibility: WCAG 2.1 AA, full keyboard support, visible focus rings, status never colour-alone.
+
+## Scope discipline
+
+- **One phase at a time.** Short plan → user approval → build → report → stop. Wait for approval between phases.
+- **Phase 1 = design prototype only:** invented sample data, no database. Excluded: database, auth, RLS, email/WhatsApp, billing, time tracking, reports, sync, recurring tasks, chat.
+- Never modify or copy screens from `github.com/Roshan3019/workpulse`; it is a feature reference only (its problem was complexity).
+- A phase is done only when **typecheck, lint, tests, and build all pass**. Then report: what's done, what's verified, mobile + desktop screenshots, what's remaining — and stop for approval.
+- Keep `README.md` and `docs/PROGRESS.md` current as work lands.

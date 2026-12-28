@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #F7F8FA;
+  --surface: #FFFFFF;
+  --border: #E3E6EB;
+  --ink: #16181D;
+  --secondary: #5B6270;
+  --primary: #2F5BEA;
+  --free-fg: #0F7047;
+  --free-bg: #E7F6EE;
+  --warn-fg: #8A5A00;
+  --warn-bg: #FFF3D6;
+  --overdue-fg: #B42318;
+  --overdue-bg: #FDECEA;
+}
+
+@layer base {
+  html { @apply text-base; }
+  body { @apply bg-bg text-ink font-sans antialiased; }
+  *:focus-visible { @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-surface; }
+}
+
+@layer components {
+  .card { @apply bg-surface border border-border rounded-card shadow-soft; }
+  .touch-target { @apply min-h-[44px] min-w-[44px]; }
+  .label { @apply text-sm font-medium text-ink; }
+  .hint { @apply text-[13px] text-secondary; }
+}
