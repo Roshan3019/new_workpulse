@@ -3,14 +3,16 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarStack } from "@/components/ui/avatar";
+import { AvatarStack } from "@/components/ui/avatar";
 import { S } from "@/lib/strings";
-import { people, tasks, workBlocks, unavailability, holidays, clients, teams } from "@/lib/sample-data";
+import { people, tasks, workBlocks, unavailability, holidays, teams } from "@/lib/sample-data";
 import { buildDay } from "@/features/schedule/day";
-import { fmtWallRange, monthGrid, todayKey } from "@/lib/time";
+import { DayGantt } from "@/features/calendar/day-gantt";
+import { TaskPanel } from "@/features/tasks/task-panel";
+import { monthGrid, todayKey } from "@/lib/time";
 import { AssignButton } from "@/features/assign/assign-button";
 import { cn } from "@/lib/cn";
+import type { Task } from "@/lib/types";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -19,9 +21,11 @@ export default function CalendarPage() {
   const [selected, setSelected] = useState<string>(todayKey());
   const [personFilter, setPersonFilter] = useState<string>("all");
   const [teamFilter, setTeamFilter] = useState<string>("all");
+  const [openTask, setOpenTask] = useState<Task | null>(null);
 
   const cells = monthGrid(cursor.y, cursor.m);
   const filtered = people.filter((p) => (personFilter === "all" || p.id === personFilter) && (teamFilter === "all" || p.teamIds.includes(teamFilter)));
+  const selectedDays = filtered.map((p) => buildDay(p, selected, workBlocks, unavailability, tasks, holidays));
 
   return (
     <AppShell role="admin">
@@ -29,9 +33,9 @@ export default function CalendarPage() {
         <AssignButton prefill={{ date: selected }} />
       </PageHeader>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_360px]">
+      <div className="mt-4 space-y-4">
         {/* Month */}
-        <section className="card p-4">
+        <section className="card p-4 lg:max-w-4xl" aria-label={S.calendar.title}>
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">{new Date(cursor.y, cursor.m, 1).toLocaleString("en-US", { month: "long", year: "numeric" })}</h2>
             <div className="flex gap-1">
@@ -78,61 +82,37 @@ export default function CalendarPage() {
           </div>
         </section>
 
-        {/* Day detail */}
-        <section className="card p-4" aria-label="Selected day">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-semibold">{new Date(selected + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</h2>
+        {/* Selected day — horizontal Gantt timeline */}
+        <section className="card p-4 md:p-5" aria-label="Selected day">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="font-semibold">{new Date(selected + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</h2>
+              <p className="hint mt-1">{S.calendar.timelineHint}</p>
+            </div>
+            <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
+              <select className="h-11 flex-1 rounded-card border border-border px-3 text-sm lg:w-44 lg:flex-none" value={personFilter} onChange={(e) => setPersonFilter(e.target.value)} aria-label={S.calendar.filterPerson}>
+                <option value="all">{S.calendar.allPeople}</option>
+                {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+              <select className="h-11 flex-1 rounded-card border border-border px-3 text-sm lg:w-40 lg:flex-none" value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label={S.calendar.filterTeam}>
+                <option value="all">{S.calendar.allTeams}</option>
+                {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+              <AssignButton prefill={{ date: selected }} variant="secondary" size="sm">{S.calendar.assignOnDate}</AssignButton>
+            </div>
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <select className="h-11 rounded-card border border-border px-3 text-sm" value={personFilter} onChange={(e) => setPersonFilter(e.target.value)} aria-label={S.calendar.filterPerson}>
-              <option value="all">{S.calendar.allPeople}</option>
-              {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-            <select className="h-11 rounded-card border border-border px-3 text-sm" value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label={S.calendar.filterTeam}>
-              <option value="all">{S.calendar.allTeams}</option>
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </div>
-          <div className="mt-4 space-y-3">
-            {filtered.length === 0 && <p className="hint">{S.calendar.emptyDay}</p>}
-            {filtered.map((p) => {
-              const day = buildDay(p, selected, workBlocks, unavailability, tasks, holidays);
-              if (day.blocks.length === 0 && day.free.length === 0) return null;
-              return (
-                <div key={p.id} className="flex gap-3">
-                  <Avatar name={p.name} color={p.color} size={32} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium">{p.name}</div>
-                    {day.isHoliday ? <div className="hint">{S.calendar.holidayMark}</div> : day.leaveToday ? <div className="hint">{S.today.onLeave}</div> : (
-                      <ul className="mt-1 space-y-1">
-                        {day.blocks.map((b, i) => (
-                          <li key={i} className="flex items-center gap-2 text-[13px]">
-                            <span className="w-24 shrink-0 text-secondary tabular-nums">{fmtWallRange(b.startMin, b.endMin)}</span>
-                            <span className="truncate">{b.label}</span>
-                            {b.task && clients.find((c) => c.id === b.task!.clientId) && <span className="h-2 w-2 rounded-full shrink-0" style={{ background: clients.find((c) => c.id === b.task!.clientId)!.color }} aria-hidden />}
-                          </li>
-                        ))}
-                        {day.free.map((f, i) => (
-                          <li key={`f-${i}`} className="flex items-center gap-2 text-[13px] text-free-fg">
-                            <span className="w-24 shrink-0 tabular-nums">{fmtWallRange(f.startMin, f.endMin)}</span>
-                            <Badge status="free" label={S.today.free} />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            {filtered.every((p) => { const d = buildDay(p, selected, workBlocks, unavailability, tasks, holidays); return d.blocks.length === 0 && d.free.length === 0; }) && (
-              <p className="hint">{S.calendar.emptyDay}</p>
-            )}
-          </div>
+
           <div className="mt-4">
-            <AssignButton prefill={{ date: selected }} variant="secondary" size="sm">{S.calendar.assignOnDate}</AssignButton>
+            {filtered.length === 0 ? (
+              <p className="hint">{S.calendar.emptyDay}</p>
+            ) : (
+              <DayGantt days={selectedDays} dateKey={selected} onTaskClick={setOpenTask} />
+            )}
           </div>
         </section>
       </div>
+
+      {openTask && <TaskPanel task={openTask} onClose={() => setOpenTask(null)} />}
     </AppShell>
   );
 }

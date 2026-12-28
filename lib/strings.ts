@@ -28,6 +28,13 @@ export const S = {
     allTeams: "All teams",
     emptyDay: "Nothing scheduled on this day. Use Assign on this date to add work.",
     holidayMark: "Holiday",
+    dayTimeline: "Day timeline",
+    timelineHint: "Tasks are placed by their scheduled start and end times. Bars are clickable.",
+    legendTask: "Task",
+    legendFree: "Free",
+    legendUnavailable: "Busy or leave",
+    busy: "Busy",
+    openTask: (label: string) => `Open task: ${label}`,
     more: (n: number) => `+${n}`,
   },
   tasks: {

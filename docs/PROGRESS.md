@@ -9,7 +9,7 @@ Status: **built and verified; awaiting client approval before Phase 2.**
 - Theme: exact DayBoard palette, Figtree, 12px radius, light shadows; shared primitives (Button, Badge with word+colour, Avatar/AvatarStack).
 - App shell: desktop slim sidebar / mobile bottom bar; admin nav = Today, Calendar, Tasks; People + Settings in profile menu; member nav = My Day, My calendar.
 - **Today** (`/today`): Free now / Working now / Overdue counts, "Needs your action" line only when needed, one card per person (free first) with Now row, remaining blocks, and free slots with an Assign button prefilled to that person and time.
-- **Calendar** (`/calendar`): month grid (avatar stacks on desktop, colour dots on phone, holiday marker), day detail with person/team filters, work blocks + free slots per person, "Assign on this date".
+- **Calendar** (`/calendar`): month grid (avatar stacks on desktop, colour dots on phone, holiday marker) plus a selected-day **horizontal Gantt timeline** — one row per person, tasks as bars at their real start/end times (click a bar to open the task), free time in green with real ranges, busy/leave hatched, a "now" line on today, person/team filters, and "Assign on this date".
 - **Tasks** (`/tasks`): status tabs with counts (Overdue first), search + person + client filters, task cards; click opens the side panel (Notes / Schedule / Comments / File links / History tabs).
 - **Assign panel** (3 steps: What → When → Who): modal on desktop / bottom sheet on phone; quick fields first, optional details collapsed; 15-minute time steps; "Schedule later"; people ranked free-first for the exact window with plain-word conflicts.
 - **My Day** (`/my-day`): member mobile-first view — current task, next up, my tasks; I'm busy / Request leave actions.
@@ -23,7 +23,7 @@ Live preview is running (production build served on port 3000). Note: screenshot
 ### Verified
 - `npm run typecheck` — pass
 - `npm run lint` — pass (0 errors, 0 warnings)
-- `npm run test` — pass (17 tests: rules + day builder)
+- `npm run test` — pass (21 tests: rules + day builder + Gantt layout)
 - `npm run build` — pass
 
 ### Sample data
@@ -33,6 +33,9 @@ Invented "Cinegem Studio": 8 people, 3 teams (Edit/Design/Motion), 5 clients, 10
 1. Find who is free → Today (free people first, exact free ranges).
 2. Assign a task → any free slot's Assign button (or the primary button) → What/When/Who → Create.
 3. Open a date → Calendar grid → day detail.
+
+### Change log
+- Pre-Phase-2 change (client request): Calendar day view changed from vertical per-person lists to horizontal Gantt-style task bars. Unit tests added for the timeline layout maths (axis range, bar clipping/positioning); e2e smoke test now also asserts the timeline renders and a bar opens the task panel. Typecheck, lint, tests (21), and build re-verified.
 
 ### Remaining for Phase 2 (not started — needs approval)
 Database (Supabase Postgres + RLS), auth, real data layer replacing `lib/sample-data.ts`, migrations, and wiring mutations (create task/block, approve leave, done/review flows).

@@ -20,6 +20,10 @@ test("admin can find who is free, assign, and open a date", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Calendar" })).toBeVisible();
   const todayCell = page.getByRole("button", { name: new RegExp(new Date().toISOString().slice(0, 10)) }).first();
   await todayCell.click();
+  await expect(page.getByText("Day timeline")).toBeVisible();
+  await page.getByRole("button", { name: /Open task: Aurelia launch teaser edit/ }).first().click();
+  await expect(page.getByRole("dialog", { name: /Aurelia launch teaser edit/ })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // Tasks: tab switch works.
   await page.goto("/tasks");
