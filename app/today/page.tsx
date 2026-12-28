@@ -14,6 +14,7 @@ import { isOverdue } from "@/lib/rules";
 import { fmtWall, fmtWallRange, minutesSinceMidnight, todayKey, nowISO } from "@/lib/time";
 import { cn } from "@/lib/cn";
 import { AssignButton } from "@/features/assign/assign-button";
+import { ApprovalsCard } from "@/features/approvals/approvals-card";
 
 export default function TodayPage() {
   const { people, tasks, workBlocks, unavailability, holidays } = useWorkspace();
@@ -64,10 +65,12 @@ export default function TodayPage() {
   ].filter(Boolean).join(" · ") || S.today.nothingStuck;
 
   return (
-    <AppShell role="admin">
+    <AppShell role="admin" adminOnly>
       <PageHeader title={S.today.title}>
         <AssignButton />
       </PageHeader>
+
+      <ApprovalsCard />
 
       {/* Counts */}
       <div className="mt-4 grid grid-cols-3 gap-3" role="list" aria-label="Today counts">

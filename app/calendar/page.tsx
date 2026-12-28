@@ -17,7 +17,7 @@ import type { Task } from "@/lib/types";
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function CalendarPage() {
-  const { people, tasks, workBlocks, unavailability, holidays, teams } = useWorkspace();
+  const { people, tasks, workBlocks, unavailability, holidays, teams, isAdmin } = useWorkspace();
   const [cursor, setCursor] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; });
   const [selected, setSelected] = useState<string>(todayKey());
   const [personFilter, setPersonFilter] = useState<string>("all");
@@ -29,7 +29,7 @@ export default function CalendarPage() {
   const selectedDays = filtered.map((p) => buildDay(p, selected, workBlocks, unavailability, tasks, holidays));
 
   return (
-    <AppShell role="admin">
+    <AppShell role={isAdmin ? "admin" : "member"}>
       <PageHeader title={S.calendar.title}>
         <AssignButton prefill={{ date: selected }} />
       </PageHeader>

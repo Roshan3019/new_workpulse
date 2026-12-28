@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AssignState } from "@/features/assign/assign-store";
+import type { TaskStatus } from "@/lib/types";
 import { wallToISO } from "@/lib/time";
 import { mapActivity, mapComments, mapLinks, type TaskActivityRow, type TaskCommentRow, type TaskLinkRow } from "./mapping";
 
@@ -35,14 +36,27 @@ export async function createTaskFromAssign(ctx: CreateTaskContext, input: Assign
   const { supabase, studioId, userId } = ctx;
 
   let clientId = input.clientId;
-  if (!clientId && input.newClientName.trim()) {
-    const { data, error } = await supabase
+  const typedName = input.newClientName.trim();
+  if (!clientId && typedName) {
+    // Reuse an existing client with the same name (case-insensitive) before creating one.
+    const { data: existing, error: findErr } = await supabase
       .from("clients")
-      .insert({ studio_id: studioId, name: input.newClientName.trim() })
       .select("id")
-      .single();
-    if (error) throw error;
-    clientId = data.id as string;
+      .eq("studio_id", studioId)
+      .ilike("name", typedName.replace(/[\\%_]/g, (m) => "\\" + m))
+      .limit(1);
+    if (findErr) throw findErr;
+    if (existing && existing.length > 0) {
+      clientId = existing[0].id as string;
+    } else {
+      const { data, error } = await supabase
+        .from("clients")
+        .insert({ studio_id: studioId, name: typedName })
+        .select("id")
+        .single();
+      if (error) throw error;
+      clientId = data.id as string;
+    }
   }
 
   const scheduled = !input.scheduleLater && Boolean(input.personId);
@@ -107,5 +121,97 @@ export async function addTaskLink(ctx: CreateTaskContext, taskId: string, label:
     url: url.trim(),
     created_by: ctx.userId,
   });
+  if (error) throw error;
+}
+
+/** Moves a task to a new status and records it in the task history. RLS limits this to admins and assignees/creators. */
+export async function setTaskStatus(
+  ctx: CreateTaskContext,
+  task: { id: string },
+  status: TaskStatus,
+  actorName: string,
+  statusLabel: string
+): Promise<void> {
+  const { error } = await ctx.supabase.from("tasks").update({ status }).eq("id", task.id);
+  if (error) throw error;
+  const { error: logErr } = await ctx.supabase.from("task_activity").insert({
+    studio_id: ctx.studioId,
+    task_id: task.id,
+    actor_id: ctx.userId,
+    text: `${actorName} set status to ${statusLabel}`,
+  });
+  if (logErr) throw logErr;
+}
+
+export interface UnavailabilityInput {
+  kind: "leave" | "busy";
+  startsAt: string;
+  endsAt: string;
+  note: string;
+}
+
+/** Files leave or busy time for the signed-in person. Members always file it as pending; an admin approves it. */
+export async function fileUnavailability(ctx: CreateTaskContext, input: UnavailabilityInput): Promise<void> {
+  if (new Date(input.endsAt) <= new Date(input.startsAt)) throw new Error("The end time must be after the start time.");
+  const { error } = await ctx.supabase.from("unavailability").insert({
+    studio_id: ctx.studioId,
+    person_id: ctx.userId,
+    kind: input.kind,
+    starts_at: input.startsAt,
+    ends_at: input.endsAt,
+    note: input.note.trim() || null,
+    approval: "pending",
+  });
+  if (error) throw error;
+}
+
+/** Admin decision on a leave or busy request. */
+export async function decideUnavailability(
+  supabase: SupabaseClient,
+  id: string,
+  approval: "approved" | "rejected"
+): Promise<void> {
+  const { error } = await supabase.from("unavailability").update({ approval }).eq("id", id);
+  if (error) throw error;
+}
+
+export interface JoinRequestRow {
+  id: string;
+  user_id: string;
+  display_name: string;
+  email: string;
+  message: string | null;
+  created_at: string;
+}
+
+/** Admin-only: pending join requests for the studio (names come through an RPC that checks admin rights). */
+export async function loadJoinRequests(supabase: SupabaseClient, studioId: string): Promise<JoinRequestRow[]> {
+  const { data, error } = await supabase.rpc("list_join_requests", { p_studio_id: studioId });
+  if (error) throw error;
+  return (data ?? []) as JoinRequestRow[];
+}
+
+/** Admin decision on a join request. Approval creates the membership with the chosen role and teams. */
+export async function decideJoinRequest(
+  supabase: SupabaseClient,
+  requestId: string,
+  decision: "approve" | "reject",
+  role: "member" | "admin",
+  teamIds: string[]
+): Promise<void> {
+  if (decision === "approve") {
+    const { error } = await supabase.rpc("approve_join_request", {
+      p_request_id: requestId,
+      p_role: role,
+      p_team_ids: teamIds,
+    });
+    if (error) throw error;
+    return;
+  }
+  const { data: userData } = await supabase.auth.getUser();
+  const { error } = await supabase
+    .from("join_requests")
+    .update({ status: "rejected", reviewed_by: userData.user?.id ?? null, reviewed_at: new Date().toISOString() })
+    .eq("id", requestId);
   if (error) throw error;
 }

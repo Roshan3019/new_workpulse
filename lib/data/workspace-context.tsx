@@ -32,6 +32,7 @@ const REALTIME_TABLES = [
   "tasks",
   "work_blocks",
   "unavailability",
+  "join_requests",
   "task_comments",
   "task_links",
   "task_activity",

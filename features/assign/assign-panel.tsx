@@ -127,10 +127,21 @@ function StepWhat() {
         <input className={inputCls} value={state.title} onChange={(e) => setState({ title: e.target.value })} placeholder={S.assign.titlePlaceholder} autoFocus />
       </Field>
       <Field label={S.assign.clientLabel}>
-        <select className={inputCls} value={state.clientId ?? ""} onChange={(e) => setState({ clientId: e.target.value || null, newClientName: "" })}>
-          <option value="">{S.assign.pickOrCreate}</option>
-          {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        <input
+          className={inputCls}
+          list="assign-client-options"
+          autoComplete="off"
+          placeholder={S.assign.pickOrCreate}
+          value={state.clientId ? (clients.find((c) => c.id === state.clientId)?.name ?? "") : state.newClientName}
+          onChange={(e) => {
+            const name = e.target.value;
+            const match = clients.find((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase());
+            setState({ clientId: match?.id ?? null, newClientName: match ? "" : name });
+          }}
+        />
+        <datalist id="assign-client-options">
+          {clients.map((c) => <option key={c.id} value={c.name} />)}
+        </datalist>
       </Field>
       <Field label={S.assign.dueLabel}>
         <input type="date" className={inputCls} value={state.dueDate} onChange={(e) => setState({ dueDate: e.target.value })} />

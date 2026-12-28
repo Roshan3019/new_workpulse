@@ -6,6 +6,7 @@ import { S } from "@/lib/strings";
 import { useWorkspace } from "@/lib/data/workspace-context";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { JoinRequestsCard } from "@/features/people/join-requests-card";
 
 interface PendingInvite { id: string; email: string; role: string }
 
@@ -147,6 +148,8 @@ export default function PeoplePage() {
           </section>
         </div>
       )}
+
+      {isAdmin && <JoinRequestsCard />}
 
       <ul className="mt-4 space-y-2">
         {people.map((p) => {

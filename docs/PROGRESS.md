@@ -42,7 +42,7 @@ Invented "Cinegem Studio": 8 people, 3 teams (Edit/Design/Motion), 5 clients, 10
 - Client-requested redesign of Today: replaced text-heavy rows with visuals — KPI cards with avatar stacks, "free people by hour" bar chart (with most-free insight line and current-hour highlight), "tasks by status" horizontal bars (overdue/review insight line), and per-person mini day timelines (task bars clickable, green free slots clickable to assign prefilled). Numbers are always shown as real counts; no percentages/utilisation. Unit tests added for the free-by-hour computation.
 - Pre-Phase-2 change (client request): Calendar day view changed from vertical per-person lists to horizontal Gantt-style task bars. Unit tests added for the timeline layout maths (axis range, bar clipping/positioning); e2e smoke test now also asserts the timeline renders and a bar opens the task panel. Typecheck, lint, tests (21), and build re-verified.
 
-### Phase 2 — Database, login, people (in progress)
+### Phase 2 — Database, login, people (complete, pending approval)
 Done and verified:
 - Supabase project **DayBoard** (`aonldoigthreotjydomx`, ap-south-1). Migrations 1–4 applied: identity/tenants (studios, memberships, teams, clients, invites, join requests, holidays), tasks (tasks, work blocks, unavailability, comments, links, activity), membership hardening (admin-only membership writes, own-hours RPC, immutable email), invite preview RPC.
 - RLS isolation test (`supabase/tests/rls_isolation.sql`) passes: no cross-studio access, members see only their own/assigned tasks, no self-promotion, leave filed as pending only, invites and join codes work.
@@ -55,13 +55,20 @@ Added since:
 - Google sign-in button on `/login` (needs the Google provider enabled in Supabase; see README). Email sign-in still works.
 - Live updates: the app subscribes to studio changes and reloads quietly (debounced); task panel refreshes comments and links.
 
-Still to do:
-- Leave approval UI for admins and member "I'm busy"/leave filing (My Day buttons are still local toggles).
-- Done / in-review status changes from My Day and the Task panel.
-- Member view restrictions in routes (members can open admin pages; RLS limits data but the screens are not hidden).
-- Playwright e2e assumes a signed-in demo session; update once a test account exists. Browsers are unavailable in this sandbox.
-- Manual: connect the GitHub repo in Vercel (see Deployment above).
+Completed in this pass:
+- Client field on Assign accepts typed names (suggests existing clients; a typed new name creates the client, reusing one with the same name).
+- Migration 6 (`phase2_flows`): leave/busy approval guard (members cannot approve or change decisions), task detail guard (members can only change status), `list_join_requests` for admins, realtime for join requests. Verified in `supabase/tests/phase2_flows.sql` (rolled back).
+- Leave and busy: members file from My Day as pending; admins approve or reject on Today; "My requests" shows the state. Only approved entries reduce free time.
+- Status: My Day Start / Done / Send for review; task panel status control for admins and assignees; history entry on each change.
+- Join requests: People → Join requests (approve with role and teams, or reject).
+- Member route guard: Today, Tasks, People, Settings redirect members to My Day.
+- Google sign-in redirect fixed (gate leaves /login for any signed-in user).
+- Playwright smoke test signs in with `E2E_EMAIL`/`E2E_PASSWORD` and is skipped without them.
+
+Remaining (owner / later):
+- Connect the GitHub repo in Vercel for auto-deploys (manual).
+- Sandbox Node sign-up still fails with `fetch failed`; browser sign-up works. Not blocking.
 
 ### Phase log
 - Phase 1: prototype built, verified, preview deployed — awaiting approval.
-- Phase 2: database + auth + live data wired; demo seed and leave/status flows remaining.
+- Phase 2: database, auth, live data, leave/status/join flows, and realtime complete; awaiting approval before Phase 3.

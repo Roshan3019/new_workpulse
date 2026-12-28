@@ -22,6 +22,9 @@ These rules are the contract for every phase. If a feature idea conflicts with a
 - **One person cannot have two overlapping work blocks.** Conflicts are explained in plain words ("Sara is On leave …", "Dev is working on X 1:00–4:00 PM").
 - In the Assign panel, people who are free for the exact requested window come first.
 - Never cache across tenants (Phase 2 multi-tenancy).
+- Leave and busy filed by members are **pending** until an admin approves them. Members never approve their own requests. Only approved entries reduce free time.
+- Members change only task status. Task details (title, notes, client, priority, due date, assignees) are admin-only. Enforced in the database as well as the UI.
+- Admin screens (Today, Tasks, People, Settings) redirect members to My Day.
 
 ## Design rules
 

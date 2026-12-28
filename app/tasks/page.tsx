@@ -42,7 +42,7 @@ export default function TasksPage() {
   });
 
   return (
-    <AppShell role="admin">
+    <AppShell role="admin" adminOnly>
       <PageHeader title={S.tasks.title}>
         <AssignButton />
       </PageHeader>

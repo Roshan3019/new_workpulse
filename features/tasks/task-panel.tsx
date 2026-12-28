@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Paperclip, MessageSquare, Clock3, History, PencilLine } from "lucide-react";
-import type { Task } from "@/lib/types";
+import type { Task, TaskStatus } from "@/lib/types";
 import { useWorkspace } from "@/lib/data/workspace-context";
-import { addTaskComment, addTaskLink, loadTaskDetail, type TaskDetailData } from "@/lib/data/mutations";
+import { addTaskComment, addTaskLink, loadTaskDetail, setTaskStatus, type TaskDetailData } from "@/lib/data/mutations";
 import { Badge, statusLabel } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,10 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<TaskDetailData>({ comments: [], links: [], activity: [] });
   const ws = useWorkspace();
-  const { people, clients, workBlocks, me, revision, supabase } = ws;
+  const { people, clients, workBlocks, me, revision, supabase, isAdmin } = ws;
+  const statusOptions: TaskStatus[] = ["pending", "in_progress", "in_review", "done"];
+  const canSetStatus = isAdmin || task.assigneeIds.includes(me.userId) || task.createdBy === me.userId;
+  const myName = people.find((p) => p.id === me.userId)?.name ?? "";
   const ctx = { supabase, studioId: ws.studioId, userId: me.userId };
 
   async function reloadDetail() {
@@ -54,6 +57,17 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
       await reloadDetail();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the comment.");
+    }
+  }
+
+  async function changeStatus(status: TaskStatus) {
+    if (status === task.status) return;
+    setError(null);
+    try {
+      await setTaskStatus(ctx, task, status, myName, S.status[status]);
+      await reloadDetail();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not change the status.");
     }
   }
 
@@ -103,6 +117,25 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
           </div>
           <button onClick={onClose} className="touch-target inline-flex items-center justify-center rounded-card text-secondary hover:bg-bg" aria-label={S.taskPanel.close}><X size={20} /></button>
         </header>
+
+        {canSetStatus && (
+          <div className="px-5 pt-3">
+            <div className="label mb-1.5">{S.flows.setStatus}</div>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={S.flows.setStatus}>
+              {statusOptions.map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  aria-pressed={task.status === st}
+                  onClick={() => changeStatus(st)}
+                  className={cn("h-9 px-3 rounded-card border text-sm", task.status === st ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary hover:bg-bg")}
+                >
+                  {S.status[st]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="flex gap-1 px-3 pt-3 overflow-x-auto border-b border-border" role="tablist" aria-label={task.title}>
           {tabs.map((t) => (

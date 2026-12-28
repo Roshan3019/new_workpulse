@@ -2,9 +2,9 @@
 
 DayBoard is a calm scheduling app for small creative studios. An owner or admin can see who is free at a glance, assign a task into a free slot, and open any date to check availability — without spreadsheets, chats, or complicated dashboards.
 
-**Live demo:** https://dayboard-liart.vercel.app (Vercel project `dayboard`, deployed from branch `arena/f4a14d18-new-workpulse` for client review; sample data only — resets on reload).
+**Live app:** https://dayboard-liart.vercel.app (Vercel project `dayboard`, production from branch `main`; data is stored in the DayBoard Supabase project, sign in to use it).
 
-**Phase 1 (this build) is a clickable prototype:** Next.js + Tailwind + Radix, invented sample data for a fictional studio ("Cinegem Studio"), and **no database**. Nothing is saved between reloads. The goal of this phase is to validate the screens and flow before any real data layer exists.
+**Phase 2 (current):** multi-user app on Supabase (login, studios, invites and join codes, people, live tasks and schedule, real-time updates). Phase 1 was the clickable prototype with sample data; its screens and rules are kept.
 
 ## Screens
 
@@ -23,6 +23,16 @@ Admin has exactly three main screens, plus People/Settings in the profile menu:
 
 ## Environment (Phase 2)
 Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key only; never put the service-role key in the app). Without them the app shows a "not connected" message. Database schema lives in `supabase/migrations/`; RLS checks live in `supabase/tests/rls_isolation.sql`.
+
+## Phase 2 flows
+
+- **Leave and busy:** members file them from My Day as pending. Admins approve or reject on Today. Only approved leave and busy time reduce free time. Members cannot approve their own requests (database trigger).
+- **Task status:** assignees and admins can set Pending, In progress, In review, or Done from My Day or the task panel. Done goes to In review first when the task needs review. Every change is written to the task's history.
+- **Task details** (title, notes, client, priority, due date, assignees) are admin-only. A database trigger enforces this too.
+- **Join requests:** people who join with the studio code appear under Join requests on People. Admins approve (choosing role and teams) or reject.
+- **Admin screens** (Today, Tasks, People, Settings) redirect members to My Day. Calendar is shared; members see what their RLS allows.
+- **Database checks:** `supabase/tests/rls_isolation.sql` and `supabase/tests/phase2_flows.sql` run inside a transaction that rolls back. Run them in the Supabase SQL editor.
+- **E2E:** `e2e/smoke.spec.ts` signs in with `E2E_EMAIL` and `E2E_PASSWORD` (a real account on the DayBoard project) and is skipped when they are not set.
 
 ## Sign-in and demo data
 - Email/password and **Continue with Google** both sign in on `/login`. Email sign-up is auto-confirmed.

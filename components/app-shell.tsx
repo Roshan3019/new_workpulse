@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { CalendarDays, CheckSquare, Menu, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { S } from "@/lib/strings";
@@ -19,8 +19,9 @@ const memberItems = [
   { href: "/calendar", label: S.nav.myCalendar, icon: CalendarDays },
 ];
 
-export function AppShell({ role, children }: { role: "admin" | "member"; children: React.ReactNode }) {
+export function AppShell({ role, adminOnly = false, children }: { role: "admin" | "member"; adminOnly?: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const items = role === "admin" ? navItems : memberItems;
   const [profileOpen, setProfileOpen] = useState(false);
   const { state, signOut } = useWorkspaceContext();
@@ -28,6 +29,11 @@ export function AppShell({ role, children }: { role: "admin" | "member"; childre
   const meName = me?.name ?? "";
   const meColor = me?.color ?? "#2F5BEA";
   const meRoleLabel = state.status === "ready" && state.data.isAdmin ? S.common.admin : S.common.member;
+  // Members can open admin-only screens by URL, but the screen is blocked here (RLS also limits the data).
+  const blocked = adminOnly && state.status === "ready" && !state.data.isAdmin;
+  useEffect(() => {
+    if (blocked) router.replace("/my-day");
+  }, [blocked, router]);
 
   return (
     <div className="min-h-screen bg-bg">
@@ -97,7 +103,7 @@ export function AppShell({ role, children }: { role: "admin" | "member"; childre
 
       {/* Content */}
       <main className="md:pl-60 pb-20 md:pb-8">
-        <div className="mx-auto max-w-6xl px-4 py-6 md:px-8">{children}</div>
+        <div className="mx-auto max-w-6xl px-4 py-6 md:px-8">{blocked ? <p className="hint">{S.flows.adminOnlyRedirect}</p> : children}</div>
       </main>
 
       {/* Mobile bottom bar */}
