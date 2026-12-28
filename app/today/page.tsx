@@ -1,12 +1,16 @@
+import Link from "next/link";
+import { ArrowRight, Clock3, ListChecks, TriangleAlert, Users } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
-import { Avatar } from "@/components/ui/avatar";
+import { AvatarStack } from "@/components/ui/avatar";
 import { S } from "@/lib/strings";
-import { people, tasks, workBlocks, unavailability, holidays, clients } from "@/lib/sample-data";
+import { people, tasks, workBlocks, unavailability, holidays } from "@/lib/sample-data";
 import { buildDay, currentBlock } from "@/features/schedule/day";
+import { PersonCard } from "@/features/today/person-card";
+import { freePeopleByHour, peakHour } from "@/features/today/insights";
+import { axisRangeForDays } from "@/features/calendar/gantt-layout";
 import { isOverdue } from "@/lib/rules";
-import { fmtWallRange, minutesSinceMidnight, todayKey, toHHMM, nowISO } from "@/lib/time";
+import { fmtWall, fmtWallRange, minutesSinceMidnight, todayKey, nowISO } from "@/lib/time";
 import { cn } from "@/lib/cn";
 import { AssignButton } from "@/features/assign/assign-button";
 
@@ -21,11 +25,15 @@ export default function TodayPage() {
   const freeNow = days.filter((d) => d.isWorkingDay && !d.leaveToday && d.free.some((f) => f.startMin <= nowMin && f.endMin > nowMin));
   const workingNow = days.filter((d) => d.isWorkingDay && currentBlock(d, now));
   const overdueTasks = tasks.filter((t) => isOverdue(t, now));
-  const needsAction =
-    overdueTasks.length > 0 ||
-    unavailability.some((u) => u.approval === "pending") ||
-    tasks.some((t) => t.status === "in_review") ||
-    tasks.some((t) => t.status === "pending" && !workBlocks.some((b) => b.taskId === t.id));
+  const reviewTasks = tasks.filter((t) => t.status === "in_review");
+  const unscheduledTasks = tasks.filter((t) => t.status === "pending" && !workBlocks.some((b) => b.taskId === t.id));
+  const leavePending = unavailability.filter((u) => u.approval === "pending");
+  const needsActionParts = [
+    overdueTasks.length > 0 ? S.today.overdueCount(overdueTasks.length) : null,
+    reviewTasks.length > 0 ? S.today.reviewWaiting(reviewTasks.length) : null,
+    leavePending.length > 0 ? `${leavePending.length} ${S.today.leaveWaiting}` : null,
+    unscheduledTasks.length > 0 ? `${unscheduledTasks.length} ${S.today.unscheduledTasks}` : null,
+  ].filter(Boolean) as string[];
 
   // free people first, then by name
   const ordered = [...days].sort((a, b) => {
@@ -33,6 +41,27 @@ export default function TodayPage() {
     const bf = freeNow.some((f) => f.person.id === b.person.id) ? 0 : 1;
     return af - bf || a.person.name.localeCompare(b.person.name);
   });
+
+  // Chart data
+  const axis = axisRangeForDays(people);
+  const buckets = freePeopleByHour(days, axis);
+  const peak = peakHour(buckets);
+  const maxFree = Math.max(1, ...buckets.map((b) => b.count));
+  const nowHourStart = Math.floor(nowMin / 60) * 60;
+  const labelEvery = buckets.length > 12 ? 2 : 1;
+
+  const statusRows = [
+    { label: S.status.overdue, count: overdueTasks.length, bar: "bg-overdue-fg" },
+    { label: S.status.in_review, count: reviewTasks.length, bar: "bg-warn-fg" },
+    { label: S.status.in_progress, count: tasks.filter((t) => t.status === "in_progress").length, bar: "bg-primary" },
+    { label: S.status.pending, count: tasks.filter((t) => t.status === "pending").length, bar: "bg-secondary" },
+    { label: S.status.done, count: tasks.filter((t) => t.status === "done").length, bar: "bg-free-fg" },
+  ];
+  const maxStatus = Math.max(1, ...statusRows.map((r) => r.count));
+  const statusInsight = [
+    overdueTasks.length > 0 ? S.today.overdueCount(overdueTasks.length) : null,
+    reviewTasks.length > 0 ? S.today.reviewWaiting(reviewTasks.length) : null,
+  ].filter(Boolean).join(" · ") || S.today.nothingStuck;
 
   return (
     <AppShell role="admin">
@@ -42,95 +71,128 @@ export default function TodayPage() {
 
       {/* Counts */}
       <div className="mt-4 grid grid-cols-3 gap-3" role="list" aria-label="Today counts">
-        <CountCard label={S.today.freeNow} value={freeNow.length} tone="free" />
-        <CountCard label={S.today.workingNow} value={workingNow.length} tone="neutral" />
-        <CountCard label={S.today.overdue} value={overdueTasks.length} tone="overdue" />
+        <CountCard label={S.today.freeNow} value={freeNow.length} tone="free" icon={<Users size={16} aria-hidden="true" />}>
+          {freeNow.length > 0 && <AvatarStack people={freeNow.map((d) => d.person)} max={4} size={22} />}
+        </CountCard>
+        <CountCard label={S.today.workingNow} value={workingNow.length} tone="neutral" icon={<Clock3 size={16} aria-hidden="true" />}>
+          {workingNow.length > 0 && <AvatarStack people={workingNow.map((d) => d.person)} max={4} size={22} />}
+        </CountCard>
+        <CountCard label={S.today.overdue} value={overdueTasks.length} tone="overdue" icon={<ListChecks size={16} aria-hidden="true" />}>
+          {overdueTasks.length > 0 && (
+            <Link href="/tasks" className="inline-flex items-center gap-1 text-[13px] font-medium text-overdue-fg hover:underline">
+              {S.today.viewTasks} <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          )}
+        </CountCard>
       </div>
 
-      {needsAction && (
-        <div className="mt-4 card px-4 py-3 text-sm" role="status">
-          <span className="font-medium">{S.today.needsAction}: </span>
-          <span className="text-secondary">
-            {[
-              overdueTasks.length > 0 ? `${overdueTasks.length} overdue` : null,
-              tasks.some((t) => t.status === "in_review") ? "1 review waiting" : null,
-              unavailability.some((u) => u.approval === "pending") ? "1 leave request" : null,
-              tasks.some((t) => t.status === "pending" && !workBlocks.some((b) => b.taskId === t.id)) ? "unscheduled tasks" : null,
-            ].filter(Boolean).join(" · ")}
-          </span>
+      {needsActionParts.length > 0 && (
+        <div className="mt-4 flex items-start gap-3 card px-4 py-3" role="status">
+          <TriangleAlert size={18} className="mt-0.5 shrink-0 text-warn-fg" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="font-medium">{S.today.needsAction}: </span>
+            <span className="text-secondary">{needsActionParts.join(" · ")}</span>
+          </p>
+          <Link href="/tasks" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline">
+            {S.today.viewTasks} <ArrowRight size={16} aria-hidden="true" />
+          </Link>
         </div>
       )}
 
-      <div className="mt-4 space-y-3">
+      {/* Insight charts */}
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section className="card p-4" aria-label={S.today.freeByHour}>
+          <h2 className="font-semibold">{S.today.freeByHour}</h2>
+          <p className="hint mt-0.5">{S.today.freeByHourHint}</p>
+          <div
+            className="mt-4 flex items-end gap-1 sm:gap-1.5"
+            role="img"
+            aria-label={`${S.today.freeByHour}: ${buckets.map((b) => `${fmtWall(b.startMin)} — ${b.count}`).join(", ")}`}
+          >
+            {buckets.map((b, i) => {
+              const isNow = b.startMin === nowHourStart;
+              return (
+                <div key={b.startMin} className="flex flex-1 flex-col items-center justify-end gap-1">
+                  <span className={cn("h-5 text-[13px] leading-5 tabular-nums", isNow ? "font-semibold text-primary" : "text-secondary")}>
+                    {b.count > 0 ? b.count : ""}
+                  </span>
+                  <div
+                    aria-hidden="true"
+                    title={`${fmtWall(b.startMin)}: ${b.count}`}
+                    className={cn("w-full rounded-t-md", isNow ? "bg-primary" : b.count > 0 ? "bg-free-fg/80" : "bg-border")}
+                    style={{ height: b.count > 0 ? Math.max(8, Math.round((b.count / maxFree) * 88)) : 4 }}
+                  />
+                  <span className="h-5 text-[13px] leading-5 text-secondary tabular-nums">
+                    {i % labelEvery === 0 ? fmtWall(b.startMin) : ""}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-sm font-medium text-free-fg" role="status">
+            {peak ? S.today.mostFree(fmtWallRange(peak.startMin, peak.startMin + 60), peak.count) : S.today.dayDone}
+          </p>
+        </section>
+
+        <section className="card p-4" aria-label={S.today.tasksByStatus}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">{S.today.tasksByStatus}</h2>
+              <p className="hint mt-0.5">{S.today.viewTasks}</p>
+            </div>
+            <Link href="/tasks" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline" aria-label={S.today.viewTasks}>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="mt-4 space-y-2.5" role="img" aria-label={`${S.today.tasksByStatus}: ${statusRows.map((r) => `${r.label} ${r.count}`).join(", ")}`}>
+            {statusRows.map((r) => (
+              <div key={r.label} className="flex items-center gap-3">
+                <span className="w-28 shrink-0 text-sm">{r.label}</span>
+                <div className="h-5 flex-1 overflow-hidden rounded-md border border-border bg-bg" aria-hidden="true">
+                  <div className={cn("h-full rounded-md", r.bar)} style={{ width: r.count > 0 ? `${Math.max(6, (r.count / maxStatus) * 100)}%` : "0%" }} />
+                </div>
+                <span className="w-8 shrink-0 text-right text-sm font-medium tabular-nums">{r.count}</span>
+              </div>
+            ))}
+          </div>
+          <p className={cn("mt-4 text-sm font-medium", overdueTasks.length > 0 ? "text-overdue-fg" : reviewTasks.length > 0 ? "text-warn-fg" : "text-free-fg")} role="status">
+            {statusInsight}
+          </p>
+        </section>
+      </div>
+
+      {/* People today — visual timelines */}
+      <p className="mt-6 text-[13px] text-secondary">{S.today.timelineHint}</p>
+      <div className="mt-2 space-y-3">
         {ordered.map((day) => (
-          <PersonRow key={day.person.id} day={day} nowMin={nowMin} />
+          <PersonCard key={day.person.id} day={day} dateKey={dateKey} nowMin={nowMin} />
         ))}
       </div>
     </AppShell>
   );
 }
 
-function CountCard({ label, value, tone }: { label: string; value: number; tone: "free" | "overdue" | "neutral" }) {
+function CountCard({
+  label,
+  value,
+  tone,
+  icon,
+  children,
+}: {
+  label: string;
+  value: number;
+  tone: "free" | "overdue" | "neutral";
+  icon: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
     <div className={cn("card px-4 py-3", tone === "free" && "border-free-fg/20", tone === "overdue" && value > 0 && "border-overdue-fg/20")} role="listitem">
-      <div className="text-[13px] text-secondary">{label}</div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[13px] text-secondary">{label}</div>
+        <span className={cn("text-secondary", tone === "free" && "text-free-fg", tone === "overdue" && value > 0 && "text-overdue-fg")} aria-hidden="true">{icon}</span>
+      </div>
       <div className={cn("text-2xl font-semibold tabular-nums", tone === "free" && "text-free-fg", tone === "overdue" && value > 0 && "text-overdue-fg")}>{value}</div>
+      {children && <div className="mt-2 min-h-[22px]">{children}</div>}
     </div>
   );
-}
-
-function PersonRow({ day, nowMin }: { day: ReturnType<typeof buildDay>; nowMin: number }) {
-  const { person, isWorkingDay, leaveToday, isHoliday, items, free } = day;
-  const now = currentBlock(day, new Date());
-  const clientOf = (taskId: string) => clients.find((c) => c.id === tasks.find((t) => t.id === taskId)?.clientId);
-  return (
-    <section className="card p-4" aria-label={person.name}>
-      <div className="flex items-center gap-3">
-        <Avatar name={person.name} color={person.color} size={36} />
-        <div className="min-w-0 flex-1">
-          <div className="font-medium truncate">{person.name}</div>
-          <div className="hint truncate">
-            {isHoliday ? S.today.holiday : leaveToday ? S.today.onLeave : !isWorkingDay ? S.today.offToday : now ? `${now.task?.title ?? "Working"} · ${S.today.until(fmtWallRange(now.startMin, now.endMin))}` : freeNowLabel(day, nowMin)}
-          </div>
-        </div>
-      </div>
-
-      {isWorkingDay && !leaveToday && !isHoliday && (
-        <div className="mt-3 space-y-1.5">
-          {now && (
-            <div className="flex items-center gap-3 rounded-card bg-[#EAF0FF] px-3 py-2">
-              <Badge status="in_progress" label={S.today.now} />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{now.task?.title ?? "Work"}</span>
-              {now.task && clientOf(now.task.id) && <span className="h-2 w-2 rounded-full shrink-0" style={{ background: clientOf(now.task.id)!.color }} aria-hidden />}
-              <span className="hint shrink-0">{fmtWallRange(now.startMin, now.endMin)}</span>
-            </div>
-          )}
-          {items.filter((i) => i !== now).map((item, i) => (
-            <div key={i} className="flex items-center gap-3 px-3 py-2">
-              <span className="w-20 shrink-0 text-[13px] text-secondary tabular-nums">{fmtWallRange(item.startMin, item.endMin)}</span>
-              <span className="min-w-0 flex-1 truncate text-sm">{item.label}</span>
-              {item.kind === "leave" && <Badge status="neutral" label={S.today.onLeave} />}
-              {item.kind === "busy" && <Badge status="neutral" label="Busy" />}
-            </div>
-          ))}
-          {free.filter((f) => f.endMin > nowMin).map((f, i) => (
-            <div key={`free-${i}`} className="flex items-center gap-3 px-3 py-2 rounded-card border border-dashed border-free-fg/30 bg-free-bg/40">
-              <Badge status="free" label={S.today.free} />
-              <span className="text-sm text-free-fg tabular-nums">{fmtWallRange(f.startMin, f.endMin)}</span>
-              <span className="flex-1" />
-              <AssignButton prefill={{ personId: person.id, date: todayKey(), start: toHHMM(f.startMin), end: toHHMM(f.endMin) }} size="sm" variant="secondary">{S.today.assign}</AssignButton>
-            </div>
-          ))}
-        </div>
-      )}
-      {leaveToday && <div className="mt-3"><Badge status="neutral" label={S.today.onLeave} /></div>}
-      {isHoliday && <div className="mt-3"><Badge status="neutral" label={S.today.holiday} /></div>}
-    </section>
-  );
-}
-
-function freeNowLabel(day: ReturnType<typeof buildDay>, nowMin: number): string {
-  const f = day.free.find((x) => x.startMin <= nowMin && x.endMin > nowMin);
-  if (!f) return S.today.free;
-  return `${S.today.free} ${fmtWallRange(f.startMin, f.endMin)}`;
 }

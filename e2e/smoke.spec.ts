@@ -4,6 +4,9 @@ test("admin can find who is free, assign, and open a date", async ({ page }) => 
   await page.goto("/today");
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(page.getByText("Free now")).toBeVisible();
+  await expect(page.getByText("Free people by hour")).toBeVisible();
+  await expect(page.getByText("Tasks by status")).toBeVisible();
+  await expect(page.getByText(/Most free at/)).toBeVisible();
 
   // Assign flow: open the panel from the page's primary action.
   await page.getByRole("button", { name: "Assign task" }).first().click();

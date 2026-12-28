@@ -12,7 +12,7 @@ Admin has exactly three main screens, plus People/Settings in the profile menu:
 
 | Screen | Route | What it answers |
 | --- | --- | --- |
-| Today | `/today` | Who is free right now, who is working now, and what is overdue — free people first, with real times. |
+| Today | `/today` | Visual dashboard: Free now / Working now / Overdue cards, "free people by hour" and "tasks by status" bar charts with a plain-words insight line, then each person as a mini day timeline (tap a green slot to assign, tap a task to open it). |
 | Calendar | `/calendar` | Open any date (month grid), then see a horizontal day timeline: one row per person, tasks as Gantt-style bars at their real times, free time in green, busy/leave hatched. Clicking a bar opens the task. |
 | Tasks | `/tasks` | Tasks by status (Overdue / Pending / In progress / In review / Done) with search and person/client filters. Click a task for notes, schedule, comments, links, history. |
 | My Day | `/my-day` | Member view (mobile-first): what you're on now, what's next, your tasks. |

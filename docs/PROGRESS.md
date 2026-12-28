@@ -23,7 +23,7 @@ Live preview is running (production build served on port 3000). Note: screenshot
 ### Verified
 - `npm run typecheck` — pass
 - `npm run lint` — pass (0 errors, 0 warnings)
-- `npm run test` — pass (21 tests: rules + day builder + Gantt layout)
+- `npm run test` — pass (24 tests: rules + day builder + Gantt layout + Today insights)
 - `npm run build` — pass
 
 ### Sample data
@@ -39,6 +39,7 @@ Invented "Cinegem Studio": 8 people, 3 teams (Edit/Design/Motion), 5 clients, 10
 - One manual step remains for the owner: connect the GitHub repo in the Vercel project (Settings → Git → Connect Repository → `Roshan3019/new_workpulse`) so future pushes auto-deploy (branch previews; production from `main`). The Vercel GitHub App needs access to this repo first.
 
 ### Change log
+- Client-requested redesign of Today: replaced text-heavy rows with visuals — KPI cards with avatar stacks, "free people by hour" bar chart (with most-free insight line and current-hour highlight), "tasks by status" horizontal bars (overdue/review insight line), and per-person mini day timelines (task bars clickable, green free slots clickable to assign prefilled). Numbers are always shown as real counts; no percentages/utilisation. Unit tests added for the free-by-hour computation.
 - Pre-Phase-2 change (client request): Calendar day view changed from vertical per-person lists to horizontal Gantt-style task bars. Unit tests added for the timeline layout maths (axis range, bar clipping/positioning); e2e smoke test now also asserts the timeline renders and a bar opens the task panel. Typecheck, lint, tests (21), and build re-verified.
 
 ### Remaining for Phase 2 (not started — needs approval)
