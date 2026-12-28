@@ -5,21 +5,23 @@ import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { S } from "@/lib/strings";
-import { people, tasks, workBlocks, unavailability, holidays, clients } from "@/lib/sample-data";
+import { useWorkspace } from "@/lib/data/workspace-context";
 import { buildDay, currentBlock } from "@/features/schedule/day";
 import { fmtWallRange, minutesSinceMidnight, nowISO, todayKey } from "@/lib/time";
 
 export default function MyDayPage() {
-  const me = people[2]; // Dev Patel, member
+  const { people, tasks, workBlocks, unavailability, holidays, clients, me: session } = useWorkspace();
+  const [busy, setBusy] = useState(false);
+  const [leave, setLeave] = useState(false);
+  const me = people.find((p) => p.id === session.userId);
   const dateKey = todayKey();
   const now = new Date();
   const nowMin = minutesSinceMidnight(nowISO());
+  if (!me) return <AppShell role="member"><p className="hint">{S.empty.general}</p></AppShell>;
   const day = buildDay(me, dateKey, workBlocks, unavailability, tasks, holidays);
   const current = currentBlock(day, now);
   const next = day.blocks.filter((b) => b.startMin >= nowMin && b !== current).sort((a, b) => a.startMin - b.startMin);
   const myTasks = tasks.filter((t) => t.assigneeIds.includes(me.id) && t.status !== "done");
-  const [busy, setBusy] = useState(false);
-  const [leave, setLeave] = useState(false);
 
   return (
     <AppShell role="member">

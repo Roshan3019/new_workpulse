@@ -4,7 +4,7 @@ import type { Task } from "@/lib/types";
 import type { PersonDay, TimelineItem } from "@/features/schedule/day";
 import { Avatar } from "@/components/ui/avatar";
 import { S } from "@/lib/strings";
-import { clients } from "@/lib/sample-data";
+import { useWorkspace } from "@/lib/data/workspace-context";
 import { fmtWall, fmtWallRange, hhmmToMin, minutesSinceMidnight, todayKey } from "@/lib/time";
 import { isOverdue } from "@/lib/rules";
 import { axisRangeForDays, clippedRange, positionPct, widthPct } from "./gantt-layout";
@@ -171,6 +171,7 @@ function DayRow({
 }
 
 function TaskBar({ item, axis, nowDate, onTaskClick }: { item: TimelineItem; axis: ReturnType<typeof axisRangeForDays>; nowDate: Date; onTaskClick: (task: Task) => void }) {
+  const { clients } = useWorkspace();
   const range = clippedRange(item.startMin, item.endMin, axis);
   if (!range) return null;
   const client = item.task ? clients.find((c) => c.id === item.task!.clientId) : undefined;

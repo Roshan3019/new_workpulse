@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { AssignButton } from "@/features/assign/assign-button";
 import { useAssign } from "@/features/assign/assign-store";
 import { TaskPanel } from "@/features/tasks/task-panel";
-import { clients } from "@/lib/sample-data";
+import { useWorkspace } from "@/lib/data/workspace-context";
 import { S } from "@/lib/strings";
 import { fmtWall, fmtWallRange, hhmmToMin, toHHMM } from "@/lib/time";
 import { clippedRange, positionPct, widthPct, type AxisRange } from "@/features/calendar/gantt-layout";
@@ -16,6 +16,7 @@ import { cn } from "@/lib/cn";
 
 /** One person's today as a compact visual timeline (bars, not text rows). */
 export function PersonCard({ day, dateKey, nowMin }: { day: PersonDay; dateKey: string; nowMin: number }) {
+  const { clients } = useWorkspace();
   const [openTask, setOpenTask] = useState<Task | null>(null);
   const { open } = useAssign();
   const { person } = day;

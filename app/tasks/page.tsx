@@ -4,7 +4,7 @@ import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
 import { Badge, statusLabel } from "@/components/ui/badge";
 import { S } from "@/lib/strings";
-import { people, tasks, clients } from "@/lib/sample-data";
+import { useWorkspace } from "@/lib/data/workspace-context";
 import { isOverdue } from "@/lib/rules";
 import { formatTime } from "@/lib/time";
 import { AssignButton } from "@/features/assign/assign-button";
@@ -15,6 +15,7 @@ import type { Task, TaskStatus } from "@/lib/types";
 type Tab = "overdue" | TaskStatus;
 
 export default function TasksPage() {
+  const { people, tasks, clients } = useWorkspace();
   const [query, setQuery] = useState("");
   const [person, setPerson] = useState<string>("all");
   const [client, setClient] = useState<string>("all");

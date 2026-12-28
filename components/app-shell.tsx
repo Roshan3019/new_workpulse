@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { S } from "@/lib/strings";
 import { Avatar } from "./ui/avatar";
 import { Button } from "./ui/button";
+import { useWorkspaceContext } from "@/lib/data/workspace-context";
 
 const navItems = [
   { href: "/today", label: S.nav.today, icon: CheckSquare },
@@ -22,6 +23,11 @@ export function AppShell({ role, children }: { role: "admin" | "member"; childre
   const pathname = usePathname();
   const items = role === "admin" ? navItems : memberItems;
   const [profileOpen, setProfileOpen] = useState(false);
+  const { state, signOut } = useWorkspaceContext();
+  const me = state.status === "ready" ? state.data.people.find((p) => p.id === state.data.me.userId) : undefined;
+  const meName = me?.name ?? "";
+  const meColor = me?.color ?? "#2F5BEA";
+  const meRoleLabel = state.status === "ready" && state.data.isAdmin ? S.common.admin : S.common.member;
 
   return (
     <div className="min-h-screen bg-bg">
@@ -55,10 +61,10 @@ export function AppShell({ role, children }: { role: "admin" | "member"; childre
         </div>
         <div className="px-3 pb-4">
           <div className="flex items-center gap-3 rounded-card px-3 py-2">
-            <Avatar name="Rohan Mehta" color="#2F5BEA" size={32} />
+            <Avatar name={meName || "?"} color={meColor} size={32} />
             <div className="leading-tight">
-              <div className="text-sm font-medium">Rohan Mehta</div>
-              <div className="text-[13px] text-secondary">{S.common.admin}</div>
+              <div className="text-sm font-medium">{meName}</div>
+              <button className="text-[13px] text-secondary underline" onClick={() => signOut()}>{S.auth.signOut}</button>
             </div>
           </div>
         </div>
@@ -71,7 +77,7 @@ export function AppShell({ role, children }: { role: "admin" | "member"; childre
           <span className="font-semibold">{S.appName}</span>
         </div>
         <Button variant="ghost" size="sm" onClick={() => setProfileOpen((v) => !v)} aria-expanded={profileOpen} aria-label="Profile menu">
-          <Avatar name="Rohan Mehta" color="#2F5BEA" size={28} />
+          <Avatar name={meName || "?"} color={meColor} size={28} />
         </Button>
       </header>
       {profileOpen && (
@@ -79,9 +85,10 @@ export function AppShell({ role, children }: { role: "admin" | "member"; childre
           <div className="absolute inset-0 bg-black/20" onClick={() => setProfileOpen(false)} />
           <div className="absolute right-3 top-16 w-56 card p-2">
             <div className="px-3 py-2 text-sm">
-              <div className="font-medium">Rohan Mehta</div>
-              <div className="text-[13px] text-secondary">{S.common.admin}</div>
+              <div className="font-medium">{meName}</div>
+              <div className="text-[13px] text-secondary">{meRoleLabel}</div>
             </div>
+            <button onClick={() => { setProfileOpen(false); signOut(); }} className="flex w-full items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg">{S.auth.signOut}</button>
             <Link href="/people" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg"><UserRound size={18} /> {S.nav.people}</Link>
             <Link href="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg"><span className="text-base leading-none">⚙</span> {S.nav.settings}</Link>
           </div>

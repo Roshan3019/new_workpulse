@@ -1,19 +1,45 @@
 "use client";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight, Check } from "lucide-react";
 import { useAssign } from "./assign-store";
 import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
-import { clients, people, tasks, teams, workBlocks, unavailability, holidays } from "@/lib/sample-data";
+import { useWorkspace, useWorkspaceContext } from "@/lib/data/workspace-context";
+import { createTaskFromAssign } from "@/lib/data/mutations";
 import { rankPeopleByFree, busyItemsFor } from "@/lib/rules";
 import { fmtWallRange, hhmmToMin, toHHMM, todayKey } from "@/lib/time";
 import { cn } from "@/lib/cn";
 
 const steps = [S.assign.stepWhat, S.assign.stepWhen, S.assign.stepWho];
 
+/** Renders only when a studio workspace is loaded, so public pages (login) never touch workspace data. */
 export function AssignPanel() {
+  const { state } = useAssign();
+  const { state: session } = useWorkspaceContext();
+  if (!state.open || session.status !== "ready") return null;
+  return <AssignPanelBody />;
+}
+
+function AssignPanelBody() {
   const { state, setState, close, reset } = useAssign();
+  const ws = useWorkspace();
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  async function create() {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await createTaskFromAssign({ supabase: ws.supabase, studioId: ws.studioId, userId: ws.me.userId }, state);
+      await ws.refresh();
+      close();
+      reset();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Could not create the task.");
+    } finally {
+      setSaving(false);
+    }
+  }
   useEffect(() => {
     function onKey(e: KeyboardEvent) { if (e.key === "Escape") close(); }
     if (state.open) document.addEventListener("keydown", onKey);
@@ -40,6 +66,7 @@ export function AssignPanel() {
           {state.step === 1 && <StepWhat />}
           {state.step === 2 && <StepWhen />}
           {state.step === 3 && <StepWho />}
+          {saveError && <p role="alert" className="mt-3 text-sm text-overdue-fg">{saveError}</p>}
         </div>
         <footer className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
           {state.step > 1 ? (
@@ -50,7 +77,7 @@ export function AssignPanel() {
               {S.assign.next} <ChevronRight size={16} />
             </Button>
           ) : (
-            <Button size="sm" onClick={() => { close(); reset(); }} disabled={!state.title.trim() || (!state.scheduleLater && !state.personId)}>
+            <Button size="sm" onClick={create} disabled={saving || !state.title.trim() || (!state.scheduleLater && !state.personId)}>
               <Check size={16} /> {S.assign.create}
             </Button>
           )}
@@ -93,6 +120,7 @@ const inputCls = "w-full h-11 rounded-card border border-border bg-surface px-3 
 
 function StepWhat() {
   const { state, setState } = useAssign();
+  const { clients, teams } = useWorkspace();
   return (
     <div className="space-y-4">
       <Field label={S.assign.titleLabel}>
@@ -177,6 +205,7 @@ function StepWhen() {
 
 function StepWho() {
   const { state, setState } = useAssign();
+  const { people, tasks, workBlocks, unavailability, holidays } = useWorkspace();
   const startMin = hhmmToMin(state.start);
   const endMin = hhmmToMin(state.end);
   const dateKey = state.date || todayKey();
@@ -186,9 +215,9 @@ function StepWho() {
     const map = new Map<string, ReturnType<typeof busyItemsFor>>();
     for (const p of people) map.set(p.id, busyItemsFor(p.id, workBlocks, unavailability, tasks, dateKey));
     return map;
-  }, [dateKey]);
+  }, [dateKey, people, tasks, workBlocks, unavailability]);
 
-  const ranked = useMemo(() => rankPeopleByFree(people, dateKey, isHoliday, busyByPerson, startMin, endMin), [dateKey, isHoliday, busyByPerson, startMin, endMin]);
+  const ranked = useMemo(() => rankPeopleByFree(people, dateKey, isHoliday, busyByPerson, startMin, endMin), [people, dateKey, isHoliday, busyByPerson, startMin, endMin]);
 
   const selected = people.find((p) => p.id === state.personId) ?? null;
   const selectedConflict = selected ? (state.conflict ?? (ranked.find((r) => r.person.id === selected.id)?.conflict ?? null)) : null;

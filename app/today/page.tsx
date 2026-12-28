@@ -1,10 +1,11 @@
+"use client";
 import Link from "next/link";
 import { ArrowRight, Clock3, ListChecks, TriangleAlert, Users } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
 import { AvatarStack } from "@/components/ui/avatar";
 import { S } from "@/lib/strings";
-import { people, tasks, workBlocks, unavailability, holidays } from "@/lib/sample-data";
+import { useWorkspace } from "@/lib/data/workspace-context";
 import { buildDay, currentBlock } from "@/features/schedule/day";
 import { PersonCard } from "@/features/today/person-card";
 import { freePeopleByHour, peakHour } from "@/features/today/insights";
@@ -14,9 +15,8 @@ import { fmtWall, fmtWallRange, minutesSinceMidnight, todayKey, nowISO } from "@
 import { cn } from "@/lib/cn";
 import { AssignButton } from "@/features/assign/assign-button";
 
-export const metadata = { title: S.today.title };
-
 export default function TodayPage() {
+  const { people, tasks, workBlocks, unavailability, holidays } = useWorkspace();
   const now = new Date();
   const dateKey = todayKey(now);
   const days = people.map((p) => buildDay(p, dateKey, workBlocks, unavailability, tasks, holidays));

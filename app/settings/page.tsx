@@ -1,44 +1,187 @@
+"use client";
+import { useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
-import { clients, holidays, people, teams } from "@/lib/sample-data";
+import { useWorkspace } from "@/lib/data/workspace-context";
+import { timeHHMM } from "@/lib/data/mapping";
 
-export const metadata = { title: S.settings.title };
-
-function Row({ label, value }: { label: string; value: string }) {
-  return <div className="flex items-center justify-between gap-4 py-3 border-b border-border last:border-0"><div className="font-medium">{label}</div><div className="hint text-right">{value}</div></div>;
-}
+const inputCls = "h-11 w-full rounded-card border border-border px-3 text-sm";
 
 export default function SettingsPage() {
-  const p = people[0];
+  const ws = useWorkspace();
+  const { studio, studioId, supabase, isAdmin, teams, clients, holidays, refresh } = ws;
+  const [name, setName] = useState(studio.name);
+  const [days, setDays] = useState<number[]>(studio.working_days);
+  const [start, setStart] = useState(timeHHMM(studio.work_start, "10:00"));
+  const [end, setEnd] = useState(timeHHMM(studio.work_end, "19:00"));
+  const [teamName, setTeamName] = useState("");
+  const [clientName, setClientName] = useState("");
+  const [clientColor, setClientColor] = useState("#2F5BEA");
+  const [holidayName, setHolidayName] = useState("");
+  const [holidayDate, setHolidayDate] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function run(action: () => Promise<void>, ok?: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await action();
+      if (ok) setNotice(ok);
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function toggleDay(d: number) {
+    setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d].sort()));
+  }
+
+  function saveHours() {
+    if (days.length === 0 || end <= start) return setError("Pick at least one day, and an end time after the start.");
+    run(async () => {
+      const { error: err } = await supabase
+        .from("studios")
+        .update({ name: name.trim() || studio.name, working_days: days, work_start: start, work_end: end })
+        .eq("id", studioId);
+      if (err) throw err;
+    }, S.settings.saved);
+  }
+
+  function addTeam() {
+    if (!teamName.trim()) return;
+    run(async () => {
+      const { error: err } = await supabase.from("teams").insert({ studio_id: studioId, name: teamName.trim() });
+      if (err) throw err;
+      setTeamName("");
+    });
+  }
+
+  function addClient() {
+    if (!clientName.trim()) return;
+    run(async () => {
+      const { error: err } = await supabase.from("clients").insert({ studio_id: studioId, name: clientName.trim(), color: clientColor });
+      if (err) throw err;
+      setClientName("");
+    });
+  }
+
+  function addHoliday() {
+    if (!holidayName.trim() || !holidayDate) return;
+    run(async () => {
+      const { error: err } = await supabase.from("holidays").insert({ studio_id: studioId, date: holidayDate, name: holidayName.trim() });
+      if (err) throw err;
+      setHolidayName("");
+      setHolidayDate("");
+    });
+  }
+
+  function removeHoliday(id: string) {
+    run(async () => {
+      const { error: err } = await supabase.from("holidays").delete().eq("id", id);
+      if (err) throw err;
+    });
+  }
+
   return (
-    <AppShell role="admin">
+    <AppShell role={isAdmin ? "admin" : "member"}>
       <PageHeader title={S.settings.title} />
-      <div className="grid gap-4 mt-4 md:grid-cols-2">
-        <section className="card p-5">
-          <h2 className="font-semibold mb-2">{S.settings.workingHours}</h2>
-          <Row label="Working days" value="Mon–Sat" />
-          <Row label="Hours" value={`${p.workStart}–${p.workEnd} (Asia/Kolkata)`} />
-          <Row label="Time step" value="15 minutes" />
+      {!isAdmin && <p className="hint mt-2">{S.settings.adminOnly}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-overdue-fg">{error}</p>}
+      {notice && <p role="status" className="mt-3 text-sm text-free-fg">{notice}</p>}
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <section className="card p-5 md:col-span-2">
+          <h2 className="font-semibold">{S.settings.workingHours}</h2>
+          <p className="hint mt-1">{S.settings.timezone}</p>
+          <label className="mt-4 block">
+            <span className="label mb-1.5 block">{S.settings.studioName}</span>
+            <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} disabled={!isAdmin} />
+          </label>
+          <fieldset className="mt-4">
+            <legend className="label mb-1.5">{S.settings.workDays}</legend>
+            <div className="flex flex-wrap gap-2">
+              {S.settings.dayNames.map((label, d) => (
+                <button key={label} type="button" disabled={!isAdmin} aria-pressed={days.includes(d)} onClick={() => toggleDay(d)} className={`h-11 w-14 rounded-card border text-sm disabled:opacity-60 ${days.includes(d) ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:max-w-sm">
+            <label className="block"><span className="label mb-1.5 block">{S.settings.from}</span><input type="time" step={900} className={inputCls} value={start} onChange={(e) => setStart(e.target.value)} disabled={!isAdmin} /></label>
+            <label className="block"><span className="label mb-1.5 block">{S.settings.to}</span><input type="time" step={900} className={inputCls} value={end} onChange={(e) => setEnd(e.target.value)} disabled={!isAdmin} /></label>
+          </div>
+          {isAdmin && <Button className="mt-5" onClick={saveHours} disabled={busy}>{S.settings.save}</Button>}
         </section>
+
         <section className="card p-5">
-          <h2 className="font-semibold mb-2">{S.settings.teams}</h2>
-          {teams.map((t) => <Row key={t.id} label={t.name} value={`${people.filter((x) => x.teamIds.includes(t.id)).length} people`} />)}
+          <h2 className="font-semibold">{S.settings.teams}</h2>
+          <ul className="mt-2">
+            {teams.length === 0 && <li className="hint py-2">{S.settings.none}</li>}
+            {teams.map((t) => (
+              <li key={t.id} className="flex items-center justify-between border-b border-border py-2 text-sm last:border-0">
+                <span className="font-medium">{t.name}</span>
+                <span className="hint">{ws.people.filter((p) => p.teamIds.includes(t.id)).length} people</span>
+              </li>
+            ))}
+          </ul>
+          {isAdmin && (
+            <div className="mt-3 flex gap-2">
+              <input className={inputCls} placeholder={S.settings.newTeam} aria-label={S.settings.newTeam} value={teamName} onChange={(e) => setTeamName(e.target.value)} />
+              <Button variant="secondary" onClick={addTeam} disabled={busy || !teamName.trim()}>{S.settings.addTeam}</Button>
+            </div>
+          )}
         </section>
+
         <section className="card p-5">
-          <h2 className="font-semibold mb-2">{S.settings.clients}</h2>
-          <ul className="space-y-2">
+          <h2 className="font-semibold">{S.settings.clients}</h2>
+          <ul className="mt-2">
+            {clients.length === 0 && <li className="hint py-2">{S.settings.none}</li>}
             {clients.map((c) => (
-              <li key={c.id} className="flex items-center gap-2 py-2 border-b border-border last:border-0">
+              <li key={c.id} className="flex items-center gap-2 border-b border-border py-2 text-sm last:border-0">
                 <span className="h-3 w-3 rounded-full" style={{ background: c.color }} aria-hidden />
                 <span className="font-medium">{c.name}</span>
               </li>
             ))}
           </ul>
+          {isAdmin && (
+            <div className="mt-3 flex gap-2">
+              <input className={inputCls} placeholder={S.settings.newClient} aria-label={S.settings.newClient} value={clientName} onChange={(e) => setClientName(e.target.value)} />
+              <input type="color" aria-label="Client colour" className="h-11 w-12 rounded-card border border-border bg-surface p-1" value={clientColor} onChange={(e) => setClientColor(e.target.value)} />
+              <Button variant="secondary" onClick={addClient} disabled={busy || !clientName.trim()}>{S.settings.addClient}</Button>
+            </div>
+          )}
         </section>
-        <section className="card p-5">
-          <h2 className="font-semibold mb-2">{S.settings.holidays}</h2>
-          {holidays.map((h) => <Row key={h.id} label={h.name} value={h.date} />)}
+
+        <section className="card p-5 md:col-span-2">
+          <h2 className="font-semibold">{S.settings.holidays}</h2>
+          <ul className="mt-2">
+            {holidays.length === 0 && <li className="hint py-2">{S.settings.none}</li>}
+            {holidays.map((h) => (
+              <li key={h.id} className="flex items-center justify-between gap-3 border-b border-border py-2 text-sm last:border-0">
+                <span className="font-medium">{h.name}</span>
+                <span className="hint flex items-center gap-3">
+                  {h.date}
+                  {isAdmin && <button className="text-overdue-fg underline" onClick={() => removeHoliday(h.id)} disabled={busy}>{S.settings.remove}</button>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {isAdmin && (
+            <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+              <input className={inputCls} placeholder={S.settings.newHoliday} aria-label={S.settings.newHoliday} value={holidayName} onChange={(e) => setHolidayName(e.target.value)} />
+              <input type="date" className={inputCls} aria-label={S.settings.holidayDate} value={holidayDate} onChange={(e) => setHolidayDate(e.target.value)} />
+              <Button variant="secondary" onClick={addHoliday} disabled={busy || !holidayName.trim() || !holidayDate}>{S.settings.addHoliday}</Button>
+            </div>
+          )}
         </section>
       </div>
     </AppShell>

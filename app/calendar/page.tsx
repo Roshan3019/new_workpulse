@@ -5,7 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
 import { AvatarStack } from "@/components/ui/avatar";
 import { S } from "@/lib/strings";
-import { people, tasks, workBlocks, unavailability, holidays, teams } from "@/lib/sample-data";
+import { useWorkspace } from "@/lib/data/workspace-context";
 import { buildDay } from "@/features/schedule/day";
 import { DayGantt } from "@/features/calendar/day-gantt";
 import { TaskPanel } from "@/features/tasks/task-panel";
@@ -17,6 +17,7 @@ import type { Task } from "@/lib/types";
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function CalendarPage() {
+  const { people, tasks, workBlocks, unavailability, holidays, teams } = useWorkspace();
   const [cursor, setCursor] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; });
   const [selected, setSelected] = useState<string>(todayKey());
   const [personFilter, setPersonFilter] = useState<string>("all");

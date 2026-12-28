@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Paperclip, MessageSquare, Clock3, History, PencilLine } from "lucide-react";
 import type { Task } from "@/lib/types";
-import { people, clients, workBlocks, taskComments, taskLinks, taskActivity } from "@/lib/sample-data";
+import { useWorkspace } from "@/lib/data/workspace-context";
+import { addTaskComment, addTaskLink, loadTaskDetail, type TaskDetailData } from "@/lib/data/mutations";
 import { Badge, statusLabel } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,55 @@ const tabs = [
 export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }) {
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("notes");
   const [comment, setComment] = useState("");
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkLabel, setLinkLabel] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [detail, setDetail] = useState<TaskDetailData>({ comments: [], links: [], activity: [] });
+  const ws = useWorkspace();
+  const { people, clients, workBlocks, me } = ws;
+  const ctx = { supabase: ws.supabase, studioId: ws.studioId, userId: me.userId };
+
+  async function reloadDetail() {
+    setDetail(await loadTaskDetail(ws.supabase, task.id));
+  }
+  useEffect(() => {
+    let active = true;
+    loadTaskDetail(ws.supabase, task.id)
+      .then((d) => active && setDetail(d))
+      .catch((err) => active && setError(err instanceof Error ? err.message : "Could not load this task."));
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [task.id]);
+
+  async function sendComment() {
+    if (!comment.trim()) return;
+    setError(null);
+    try {
+      await addTaskComment(ctx, task.id, comment);
+      setComment("");
+      await reloadDetail();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the comment.");
+    }
+  }
+
+  async function sendLink() {
+    if (!linkLabel.trim() || !/^https?:\/\//.test(linkUrl.trim())) {
+      setError("Add a label and a link that starts with https://");
+      return;
+    }
+    setError(null);
+    try {
+      await addTaskLink(ctx, task.id, linkLabel, linkUrl);
+      setLinkLabel("");
+      setLinkUrl("");
+      setLinkOpen(false);
+      await reloadDetail();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add the link.");
+    }
+  }
   useEffect(() => {
     function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
     document.addEventListener("keydown", onKey);
@@ -94,9 +144,10 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
               })}
             </ul>
           )}
+          {error && <p role="alert" className="mb-3 text-sm text-overdue-fg">{error}</p>}
           {tab === "comments" && (
             <div className="space-y-3">
-              {taskComments.filter((c) => c.taskId === task.id).map((c) => {
+              {detail.comments.map((c) => {
                 const author = people.find((p) => p.id === c.authorId);
                 return (
                   <div key={c.id} className="flex gap-2">
@@ -110,21 +161,32 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
               })}
               <div className="flex gap-2">
                 <input className="flex-1 h-11 rounded-card border border-border px-3 text-sm" placeholder={S.taskPanel.addComment} value={comment} onChange={(e) => setComment(e.target.value)} />
-                <Button size="sm" disabled={!comment.trim()}>Send</Button>
+                <Button size="sm" disabled={!comment.trim()} onClick={sendComment}>{S.taskPanel.send}</Button>
               </div>
             </div>
           )}
           {tab === "links" && (
             <ul className="space-y-2">
-              {taskLinks.filter((l) => l.taskId === task.id).map((l) => (
+              {detail.links.map((l) => (
                 <li key={l.id}><a href={l.url} target="_blank" rel="noreferrer" className="card px-3 py-2 flex items-center gap-2 text-sm text-primary hover:underline"><Paperclip size={16} /> {l.label}</a></li>
               ))}
-              <li><Button variant="secondary" size="sm">{S.taskPanel.addLink}</Button></li>
+              {linkOpen ? (
+                <li className="space-y-2">
+                  <input className="h-11 w-full rounded-card border border-border px-3 text-sm" placeholder={S.taskPanel.linkLabel} aria-label={S.taskPanel.linkLabel} value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} />
+                  <input className="h-11 w-full rounded-card border border-border px-3 text-sm" placeholder={S.taskPanel.linkUrl} aria-label={S.taskPanel.linkUrl} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={sendLink}>{S.taskPanel.addLink}</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setLinkOpen(false)}>{S.common.cancel}</Button>
+                  </div>
+                </li>
+              ) : (
+                <li><Button variant="secondary" size="sm" onClick={() => setLinkOpen(true)}>{S.taskPanel.addLink}</Button></li>
+              )}
             </ul>
           )}
           {tab === "history" && (
             <ul className="space-y-2">
-              {taskActivity.filter((a) => a.taskId === task.id).map((a) => (
+              {detail.activity.map((a) => (
                 <li key={a.id} className="flex items-start gap-2 text-sm"><History size={16} className="mt-0.5 text-secondary shrink-0" /> <span>{a.text}</span></li>
               ))}
             </ul>
