@@ -9,9 +9,10 @@ import { Badge, statusLabel } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
-import { formatRange, formatTime } from "@/lib/time";
+import { formatTime } from "@/lib/time";
 import { isOverdue } from "@/lib/rules";
 import { cn } from "@/lib/cn";
+import { ScheduleEditor } from "@/features/tasks/schedule-editor";
 
 const tabs = [
   { id: "notes", label: S.taskPanel.notes, icon: PencilLine },
@@ -30,7 +31,7 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<TaskDetailData>({ comments: [], links: [], activity: [] });
   const ws = useWorkspace();
-  const { people, clients, workBlocks, me, revision, supabase, isAdmin } = ws;
+  const { people, clients, me, revision, supabase, isAdmin } = ws;
   const statusOptions: TaskStatus[] = ["pending", "in_progress", "in_review", "done"];
   const canSetStatus = isAdmin || task.assigneeIds.includes(me.userId) || task.createdBy === me.userId;
   const myName = people.find((p) => p.id === me.userId)?.name ?? "";
@@ -96,7 +97,6 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
 
   const clientObj = clients.find((c) => c.id === task.clientId);
   const assignees = people.filter((p) => task.assigneeIds.includes(p.id));
-  const blocks = workBlocks.filter((b) => b.taskId === task.id);
   const overdue = isOverdue(task);
 
   return createPortal(
@@ -160,23 +160,7 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
               </div>
             </div>
           )}
-          {tab === "schedule" && (
-            <ul className="space-y-2">
-              {blocks.length === 0 && <li className="hint">{S.tasks.notScheduled}</li>}
-              {blocks.map((b) => {
-                const p = people.find((x) => x.id === b.personId);
-                return (
-                  <li key={b.id} className="card px-3 py-2 flex items-center gap-3">
-                    {p && <Avatar name={p.name} color={p.color} size={28} />}
-                    <div>
-                      <div className="text-sm font-medium">{p?.name}</div>
-                      <div className="hint">{formatRange(b.startsAt, b.endsAt)}</div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {tab === "schedule" && <ScheduleEditor task={task} />}
           {error && <p role="alert" className="mb-3 text-sm text-overdue-fg">{error}</p>}
           {tab === "comments" && (
             <div className="space-y-3">

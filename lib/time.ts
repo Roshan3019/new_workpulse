@@ -76,11 +76,9 @@ export function wallMinutesToISO(dateKey: string, minutes: number): string {
 
 export function isoToMinutes(iso: string): number { return minutesSinceMidnight(iso); }
 
-/** Minutes from a Date (workspace tz). */
+/** Minutes since IST midnight for a Date (workspace tz). */
 export function dateToMinutes(d: Date): number {
-  const key = localDateKey(d.toISOString());
-  const anchor = dateAnchor(key).getTime();
-  return Math.round((d.getTime() - anchor) / 60000) + 12 * 60;
+  return minutesSinceMidnight(d.toISOString());
 }
 
 export function addDaysKey(dateKey: string, n: number): string {
@@ -112,6 +110,16 @@ export function fmtWall(minutes: number): string {
 }
 export function fmtWallRange(aMin: number, bMin: number): string { return `${fmtWall(aMin)}–${fmtWall(bMin)}`; }
 
+/** Clock label with minutes, e.g. "10:00 AM". Matches the database clash messages exactly. */
+export function fmtClock(minutes: number): string {
+  const h24 = Math.floor(((minutes % 1440) + 1440) % 1440 / 60);
+  const m = ((minutes % 60) + 60) % 60;
+  const ampm = h24 >= 12 ? "PM" : "AM";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+}
+export function fmtClockRange(aMin: number, bMin: number): string { return `${fmtClock(aMin)}–${fmtClock(bMin)}`; }
+
 export function hhmmToMin(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
   return (h || 0) * 60 + (m || 0);
@@ -128,4 +136,21 @@ export function minutesToHoursLabel(minutes: number): string {
   if (h === 0) return `${m}m`;
   if (m === 0) return `${h}h`;
   return `${h}h ${m}m`;
+}
+
+/** Epoch ms of local midnight (Asia/Kolkata) at the start of a workspace date. Pure arithmetic, no Date local tz. */
+export function istMidnightMs(dateKey: string): number {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) - IST_OFFSET_MIN * 60_000;
+}
+
+/** Workspace date key shifted by n days (pure UTC arithmetic). */
+export function shiftDateKey(dateKey: string, n: number): string {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/** Epoch ms for workspace wall minutes on a date. Minutes may exceed 1440 (next day) or be negative. */
+export function wallMinutesMs(dateKey: string, minutes: number): number {
+  return istMidnightMs(dateKey) + minutes * 60_000;
 }

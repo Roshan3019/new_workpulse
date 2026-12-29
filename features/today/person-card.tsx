@@ -66,7 +66,7 @@ export function PersonCard({ day, dateKey, nowMin }: { day: PersonDay; dateKey: 
         </div>
         {nextFree && (
           <AssignButton
-            prefill={{ personId: person.id, date: dateKey, start: toHHMM(nextFree.startMin), end: toHHMM(nextFree.endMin) }}
+            prefill={{ personIds: [person.id], date: dateKey, start: toHHMM(nextFree.startMin), end: toHHMM(nextFree.endMin) }}
             size="sm"
             variant="secondary"
           >
@@ -92,7 +92,7 @@ export function PersonCard({ day, dateKey, nowMin }: { day: PersonDay; dateKey: 
             <button
               key={`free-${i}`}
               type="button"
-              onClick={() => open({ personId: person.id, date: dateKey, start: toHHMM(f.startMin), end: toHHMM(f.endMin) })}
+              onClick={() => open({ personIds: [person.id], date: dateKey, start: toHHMM(f.startMin), end: toHHMM(f.endMin) })}
               aria-label={S.today.freeSegment(rangeLabel)}
               title={S.today.freeSegment(rangeLabel)}
               className="absolute inset-y-1.5 overflow-hidden rounded bg-free-bg px-1.5 text-left hover:brightness-95"

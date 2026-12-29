@@ -2,13 +2,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight, Check } from "lucide-react";
-import { useAssign } from "./assign-store";
+import { useAssign, type AssignState } from "./assign-store";
 import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
 import { useWorkspace, useWorkspaceContext } from "@/lib/data/workspace-context";
 import { createTaskFromAssign } from "@/lib/data/mutations";
-import { rankPeopleByFree, busyItemsFor } from "@/lib/rules";
+import { bookingSpan, busyFor, rankPeople, scheduleProblem, validateBooking, type Span } from "@/lib/rules";
 import { fmtWallRange, hhmmToMin, toHHMM, todayKey } from "@/lib/time";
+import type { Holiday, Person, Task, Unavailability, WorkBlock } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
 const steps = [S.assign.stepWhat, S.assign.stepWhen, S.assign.stepWho];
@@ -24,6 +25,7 @@ export function AssignPanel() {
 function AssignPanelBody() {
   const { state, setState, close, reset } = useAssign();
   const ws = useWorkspace();
+  const problem = assignProblem(state, ws);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   async function create() {
@@ -67,6 +69,7 @@ function AssignPanelBody() {
           {state.step === 2 && <StepWhen />}
           {state.step === 3 && <StepWho />}
           {saveError && <p role="alert" className="mt-3 text-sm text-overdue-fg">{saveError}</p>}
+          {state.step === 3 && problem && !saveError && <p role="status" className="mt-3 text-[13px] text-warn-fg bg-warn-bg rounded-card px-3 py-2">{problem}</p>}
         </div>
         <footer className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
           {state.step > 1 ? (
@@ -77,7 +80,7 @@ function AssignPanelBody() {
               {S.assign.next} <ChevronRight size={16} />
             </Button>
           ) : (
-            <Button size="sm" onClick={create} disabled={saving || !state.title.trim() || (!state.scheduleLater && !state.personId)}>
+            <Button size="sm" onClick={create} disabled={saving || !state.title.trim() || problem !== null}>
               <Check size={16} /> {S.assign.create}
             </Button>
           )}
@@ -214,36 +217,56 @@ function StepWhen() {
   );
 }
 
+/** Why the Assign form cannot be saved yet, or null. Scheduling later never blocks. */
+export function assignProblem(
+  state: AssignState,
+  data: { people: Person[]; tasks: Task[]; workBlocks: WorkBlock[]; unavailability: Unavailability[]; holidays: Holiday[] },
+): string | null {
+  if (!state.title.trim()) return "Give the task a name.";
+  if (state.scheduleLater) return null;
+  const dateKey = state.date || todayKey();
+  const booking = bookingSpan(dateKey, hhmmToMin(state.start), hhmmToMin(state.end));
+  const isHoliday = data.holidays.some((h) => h.date === dateKey);
+  const busyByPerson = new Map(data.people.map((p) => [p.id, busyFor(p.id, dateKey, data.workBlocks, data.unavailability, data.tasks)]));
+  return scheduleProblem(data.people, state.personIds, dateKey, isHoliday, busyByPerson, booking);
+}
+
 function StepWho() {
   const { state, setState } = useAssign();
   const { people, tasks, workBlocks, unavailability, holidays } = useWorkspace();
-  const startMin = hhmmToMin(state.start);
-  const endMin = hhmmToMin(state.end);
   const dateKey = state.date || todayKey();
   const isHoliday = holidays.some((h) => h.date === dateKey);
+  const startMin = hhmmToMin(state.start);
+  const endMin = hhmmToMin(state.end);
+  const timeProblem = validateBooking(bookingSpan(dateKey, startMin, endMin), dateKey);
 
-  const busyByPerson = useMemo(() => {
-    const map = new Map<string, ReturnType<typeof busyItemsFor>>();
-    for (const p of people) map.set(p.id, busyItemsFor(p.id, workBlocks, unavailability, tasks, dateKey));
-    return map;
-  }, [dateKey, people, tasks, workBlocks, unavailability]);
+  const booking: Span = useMemo(() => bookingSpan(dateKey, startMin, endMin), [dateKey, startMin, endMin]);
+  const busyByPerson = useMemo(
+    () => new Map(people.map((p) => [p.id, busyFor(p.id, dateKey, workBlocks, unavailability, tasks)])),
+    [dateKey, people, tasks, workBlocks, unavailability]
+  );
+  const ranked = useMemo(
+    () => rankPeople(people, dateKey, isHoliday, busyByPerson, booking),
+    [people, dateKey, isHoliday, busyByPerson, booking]
+  );
 
-  const ranked = useMemo(() => rankPeopleByFree(people, dateKey, isHoliday, busyByPerson, startMin, endMin), [people, dateKey, isHoliday, busyByPerson, startMin, endMin]);
-
-  const selected = people.find((p) => p.id === state.personId) ?? null;
-  const selectedConflict = selected ? (state.conflict ?? (ranked.find((r) => r.person.id === selected.id)?.conflict ?? null)) : null;
+  function toggle(id: string) {
+    const next = state.personIds.includes(id) ? state.personIds.filter((x) => x !== id) : [...state.personIds, id];
+    setState({ personIds: next });
+  }
 
   return (
     <div className="space-y-3">
       <p className="hint">{S.assign.whoHelp}</p>
+      {timeProblem && <p className="text-[13px] text-warn-fg bg-warn-bg rounded-card px-3 py-2">{timeProblem}</p>}
       <ul className="space-y-2">
         {ranked.map(({ person, free, conflict }) => {
-          const active = state.personId === person.id;
+          const active = state.personIds.includes(person.id);
           return (
             <li key={person.id}>
               <button
                 type="button"
-                onClick={() => setState({ personId: person.id, conflict: free ? null : conflict })}
+                onClick={() => toggle(person.id)}
                 className={cn("w-full text-left card px-4 py-3 flex items-center gap-3", active && "border-primary ring-1 ring-primary")}
                 aria-pressed={active}
               >
@@ -259,7 +282,6 @@ function StepWho() {
           );
         })}
       </ul>
-      {selected && selectedConflict && <p className="text-[13px] text-warn-fg bg-warn-bg rounded-card px-3 py-2">{selectedConflict}</p>}
       {state.scheduleLater && <p className="hint">{S.assign.scheduleLater}</p>}
     </div>
   );

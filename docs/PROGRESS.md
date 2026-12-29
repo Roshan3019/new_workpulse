@@ -71,4 +71,16 @@ Remaining (owner / later):
 
 ### Phase log
 - Phase 1: prototype built, verified, preview deployed — awaiting approval.
-- Phase 2: database, auth, live data, leave/status/join flows, and realtime complete; awaiting approval before Phase 3.
+- Phase 2: database, auth, live data, leave/status/join flows, and realtime complete; approved.
+- Phase 3: scheduling integrity and live Assign/Today/Calendar/Tasks scheduling — built and verified; awaiting approval.
+
+### Phase 3 — Scheduling on live data (built, awaiting approval)
+Done:
+- **Database** (`20261229124007_phase3_scheduling`): no-overlap exclusion constraint per person on `work_blocks` (`btree_gist`); atomic RPCs `create_task_scheduled`, `set_task_schedule`, `clear_task_schedule` (several assignees in one call; plain-word clash messages such as "Member A is working on Task One 10:00 AM–12:00 PM."); work blocks refused over approved leave or busy time; approving leave refused over scheduled work; members can only book themselves, on tasks they created or are on.
+- **Demo data cleanup:** the two overlapping demo pairs for Mira Shah on 2026-12-28 and 2026-12-30 kept the earlier block; the later duplicate of each pair was removed (25 → 24 blocks).
+- **Time rules** (`lib/rules.ts`): absolute epoch-ms spans, half-open `[start, end)`; midnight-crossing blocks are kept whole and clipped per day only for display; IST day = 00:00 to next 00:00 IST.
+- **App:** Assign picks several people (free-first, conflicts in plain words, Create disabled until the booking is clear); Task panel schedule tab can book, move, and cancel; the old single-row insert path is gone.
+- **Tests:** 49 unit tests (free time, overlaps, touching slots, holidays, non-working days, midnight crossings, IST date edges, two admins booking the same slot, ranking, overdue). SQL: `supabase/tests/phase3_scheduling.sql` (rolled back) covers two admins on one slot, touching slots, leave, raw overlapping insert, approval clash, member limits, move, cancel, and single-call create with no leftover task after a clash.
+
+Verified: typecheck, lint, `npm test` (49 passing), build, and the SQL test against the live project.
+Not verified: a browser click-through and mobile/desktop screenshots (browser downloads are blocked in the sandbox).

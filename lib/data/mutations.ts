@@ -31,9 +31,9 @@ export interface CreateTaskContext {
   userId: string;
 }
 
-/** Creates a task from the Assign panel, plus a work block when a person and time are chosen. */
+/** Creates a task from the Assign panel. Booking, when chosen, runs in the same database call as the insert. */
 export async function createTaskFromAssign(ctx: CreateTaskContext, input: AssignState): Promise<string> {
-  const { supabase, studioId, userId } = ctx;
+  const { supabase, studioId } = ctx;
 
   let clientId = input.clientId;
   const typedName = input.newClientName.trim();
@@ -59,48 +59,48 @@ export async function createTaskFromAssign(ctx: CreateTaskContext, input: Assign
     }
   }
 
-  const scheduled = !input.scheduleLater && Boolean(input.personId);
-  const assignees = scheduled && input.personId ? [input.personId] : [];
+  const scheduled = !input.scheduleLater && input.personIds.length > 0;
   const dueAt = input.dueDate ? new Date(`${input.dueDate}T18:00:00+05:30`).toISOString() : null;
 
-  const { data: task, error: taskErr } = await supabase
-    .from("tasks")
-    .insert({
-      studio_id: studioId,
-      title: input.title.trim(),
-      client_id: clientId,
-      notes: input.notes.trim(),
-      status: "pending",
-      priority: input.priority,
-      needs_review: input.needsReview,
-      due_at: dueAt,
-      assignee_ids: assignees,
-      team_id: input.teamId,
-      created_by: userId,
-    })
-    .select("id")
-    .single();
-  if (taskErr) throw taskErr;
-  const taskId = task.id as string;
-
-  if (scheduled && input.personId) {
-    const { error: blockErr } = await supabase.from("work_blocks").insert({
-      studio_id: studioId,
-      task_id: taskId,
-      person_id: input.personId,
-      starts_at: wallToISO(input.date, input.start),
-      ends_at: wallToISO(input.date, input.end),
-    });
-    if (blockErr) throw blockErr;
-  }
-
-  await supabase.from("task_activity").insert({
-    studio_id: studioId,
-    task_id: taskId,
-    actor_id: userId,
-    text: scheduled ? "Task created and scheduled" : "Task created",
+  const { data, error } = await supabase.rpc("create_task_scheduled", {
+    p_studio_id: studioId,
+    p_title: input.title.trim(),
+    p_client_id: clientId,
+    p_notes: input.notes.trim(),
+    p_priority: input.priority,
+    p_needs_review: input.needsReview,
+    p_due_at: dueAt,
+    p_team_id: input.teamId,
+    p_person_ids: scheduled ? input.personIds : [],
+    p_starts_at: scheduled ? wallToISO(input.date, input.start) : null,
+    p_ends_at: scheduled ? wallToISO(input.date, input.end) : null,
   });
-  return taskId;
+  if (error) throw new Error(error.message);
+  return data as string;
+}
+
+export interface ScheduleInput {
+  dateKey: string;
+  start: string; // HH:mm workspace time
+  end: string; // HH:mm workspace time
+  personIds: string[];
+}
+
+/** Sets or moves a task's booking for the given people in one atomic call. The database refuses clashes. */
+export async function setTaskSchedule(ctx: CreateTaskContext, taskId: string, input: ScheduleInput): Promise<void> {
+  const { error } = await ctx.supabase.rpc("set_task_schedule", {
+    p_task_id: taskId,
+    p_person_ids: input.personIds,
+    p_starts_at: wallToISO(input.dateKey, input.start),
+    p_ends_at: wallToISO(input.dateKey, input.end),
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Cancels a task's booking; the task stays and is unassigned. */
+export async function clearTaskSchedule(ctx: CreateTaskContext, taskId: string): Promise<void> {
+  const { error } = await ctx.supabase.rpc("clear_task_schedule", { p_task_id: taskId });
+  if (error) throw new Error(error.message);
 }
 
 export async function addTaskComment(ctx: CreateTaskContext, taskId: string, body: string): Promise<void> {
