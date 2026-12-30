@@ -8,7 +8,7 @@ import { S } from "@/lib/strings";
 import { useWorkspace } from "@/lib/data/workspace-context";
 import { timeHHMM } from "@/lib/data/mapping";
 
-const inputCls = "h-11 w-full rounded-card border border-border px-3 text-sm";
+const inputCls = "h-11 w-full rounded-card border border-border px-3 text-base md:text-sm";
 
 export default function SettingsPage() {
   const ws = useWorkspace();

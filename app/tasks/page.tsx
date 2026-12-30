@@ -48,12 +48,12 @@ export default function TasksPage() {
       </PageHeader>
 
       <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center">
-        <input className="h-11 rounded-card border border-border px-3 text-sm md:w-64" placeholder={S.tasks.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={S.tasks.search} />
-        <select className="h-11 rounded-card border border-border px-3 text-sm" value={person} onChange={(e) => setPerson(e.target.value)} aria-label={S.tasks.person}>
+        <input className="h-11 rounded-card border border-border px-3 text-base md:text-sm md:w-64" placeholder={S.tasks.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={S.tasks.search} />
+        <select className="h-11 rounded-card border border-border px-3 text-base md:text-sm" value={person} onChange={(e) => setPerson(e.target.value)} aria-label={S.tasks.person}>
           <option value="all">{S.tasks.all} · {S.tasks.person}</option>
           {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <select className="h-11 rounded-card border border-border px-3 text-sm" value={client} onChange={(e) => setClient(e.target.value)} aria-label={S.tasks.client}>
+        <select className="h-11 rounded-card border border-border px-3 text-base md:text-sm" value={client} onChange={(e) => setClient(e.target.value)} aria-label={S.tasks.client}>
           <option value="all">{S.tasks.all} · {S.tasks.client}</option>
           {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>

@@ -119,7 +119,7 @@ function Field({ label, children, hint }: { label: string; children: React.React
   );
 }
 
-const inputCls = "w-full h-11 rounded-card border border-border bg-surface px-3 text-sm placeholder:text-secondary focus:border-primary";
+const inputCls = "w-full h-11 rounded-card border border-border bg-surface px-3 text-base md:text-sm placeholder:text-secondary focus:border-primary";
 
 function StepWhat() {
   const { state, setState } = useAssign();

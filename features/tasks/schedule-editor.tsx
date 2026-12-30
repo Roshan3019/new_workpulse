@@ -9,7 +9,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
-const inputCls = "h-11 w-full rounded-card border border-border bg-surface px-3 text-sm focus:border-primary";
+const inputCls = "h-11 w-full rounded-card border border-border bg-surface px-3 text-base md:text-sm focus:border-primary";
 
 /**
  * Book, move, or cancel a task's time. Admins can book anyone; members can only book

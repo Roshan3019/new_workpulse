@@ -103,7 +103,7 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
 
       {/* Content */}
       <main className="md:pl-60 pb-20 md:pb-8">
-        <div className="mx-auto max-w-6xl px-4 py-6 md:px-8">{blocked ? <p className="hint">{S.flows.adminOnlyRedirect}</p> : children}</div>
+        <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">{blocked ? <p className="hint">{S.flows.adminOnlyRedirect}</p> : children}</div>
       </main>
 
       {/* Mobile bottom bar */}

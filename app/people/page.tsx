@@ -95,7 +95,7 @@ export default function PeoplePage() {
   return (
     <AppShell role={isAdmin ? "admin" : "member"}>
       <PageHeader title={S.people.title} />
-      <p className="hint mt-1 mb-4">{S.people.count(activeCount)}</p>
+      <p className="hint mt-1 mb-4 tabular-nums">{S.people.count(activeCount)}</p>
       {error && <p role="alert" className="mb-3 text-sm text-overdue-fg">{error}</p>}
       {notice && <p role="status" className="mb-3 text-sm text-free-fg">{notice}</p>}
 
@@ -104,7 +104,7 @@ export default function PeoplePage() {
           <section className="card p-5">
             <h2 className="font-semibold">{S.people.invite}</h2>
             <form onSubmit={sendInvite} className="mt-3 space-y-3">
-              <input type="email" required className="h-11 w-full rounded-card border border-border px-3 text-sm" placeholder={S.people.inviteEmail} aria-label={S.people.inviteEmail} value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input type="email" required className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.people.inviteEmail} aria-label={S.people.inviteEmail} value={email} onChange={(e) => setEmail(e.target.value)} />
               <div className="flex gap-2">
                 {(["member", "admin"] as const).map((r) => (
                   <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole(r)} className={`h-11 flex-1 rounded-card border text-sm ${role === r ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary"}`}>

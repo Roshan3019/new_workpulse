@@ -73,7 +73,7 @@ export default function TodayPage() {
       <ApprovalsCard />
 
       {/* Counts */}
-      <div className="mt-4 grid grid-cols-3 gap-3" role="list" aria-label="Today counts">
+      <div className="mt-6 grid grid-cols-3 gap-3" role="list" aria-label="Today counts">
         <CountCard label={S.today.freeNow} value={freeNow.length} tone="free" icon={<Users size={16} aria-hidden="true" />}>
           {freeNow.length > 0 && <AvatarStack people={freeNow.map((d) => d.person)} max={4} size={22} />}
         </CountCard>
@@ -103,7 +103,7 @@ export default function TodayPage() {
       )}
 
       {/* Insight charts */}
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section className="card p-4" aria-label={S.today.freeByHour}>
           <h2 className="font-semibold">{S.today.freeByHour}</h2>
           <p className="hint mt-0.5">{S.today.freeByHourHint}</p>
@@ -165,7 +165,7 @@ export default function TodayPage() {
       </div>
 
       {/* People today — visual timelines */}
-      <p className="mt-6 text-[13px] text-secondary">{S.today.timelineHint}</p>
+      <p className="mt-8 text-xs text-secondary">{S.today.timelineHint}</p>
       <div className="mt-2 space-y-3">
         {ordered.map((day) => (
           <PersonCard key={day.person.id} day={day} dateKey={dateKey} nowMin={nowMin} />

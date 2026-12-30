@@ -187,7 +187,7 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
                 );
               })}
               <div className="flex gap-2">
-                <input className="flex-1 h-11 rounded-card border border-border px-3 text-sm" placeholder={S.taskPanel.addComment} value={comment} onChange={(e) => setComment(e.target.value)} />
+                <input className="flex-1 h-11 rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.taskPanel.addComment} value={comment} onChange={(e) => setComment(e.target.value)} />
                 <Button size="sm" disabled={!comment.trim()} onClick={sendComment}>{S.taskPanel.send}</Button>
               </div>
             </div>
@@ -199,8 +199,8 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
               ))}
               {linkOpen ? (
                 <li className="space-y-2">
-                  <input className="h-11 w-full rounded-card border border-border px-3 text-sm" placeholder={S.taskPanel.linkLabel} aria-label={S.taskPanel.linkLabel} value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} />
-                  <input className="h-11 w-full rounded-card border border-border px-3 text-sm" placeholder={S.taskPanel.linkUrl} aria-label={S.taskPanel.linkUrl} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
+                  <input className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.taskPanel.linkLabel} aria-label={S.taskPanel.linkLabel} value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} />
+                  <input className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.taskPanel.linkUrl} aria-label={S.taskPanel.linkUrl} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
                   <div className="flex gap-2">
                     <Button size="sm" onClick={sendLink}>{S.taskPanel.addLink}</Button>
                     <Button size="sm" variant="ghost" onClick={() => setLinkOpen(false)}>{S.common.cancel}</Button>

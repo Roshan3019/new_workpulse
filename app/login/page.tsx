@@ -76,7 +76,7 @@ export default function LoginPage() {
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-card bg-primary text-white font-semibold">D</span>
           <span className="font-semibold">{S.appName}</span>
         </div>
-        <h1 className="text-xl font-semibold tracking-tight">{mode === "signin" ? S.auth.title : S.auth.signUpTitle}</h1>
+        <h1 className="text-2xl tracking-tight">{mode === "signin" ? S.auth.title : S.auth.signUpTitle}</h1>
         <Button type="button" variant="secondary" className="mt-5 w-full" onClick={google} disabled={busy}>
           <GoogleMark /> {S.auth.google}
         </Button>
@@ -85,10 +85,10 @@ export default function LoginPage() {
         </div>
         <form onSubmit={submit} className="space-y-3">
           {mode === "signup" && (
-            <input className="h-11 w-full rounded-card border border-border px-3 text-sm" placeholder={S.auth.name} aria-label={S.auth.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+            <input className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.auth.name} aria-label={S.auth.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           )}
-          <input type="email" className="h-11 w-full rounded-card border border-border px-3 text-sm" placeholder={S.auth.email} aria-label={S.auth.email} value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-          <input type="password" minLength={6} className="h-11 w-full rounded-card border border-border px-3 text-sm" placeholder={S.auth.password} aria-label={S.auth.password} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete={mode === "signup" ? "new-password" : "current-password"} />
+          <input type="email" className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.auth.email} aria-label={S.auth.email} value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          <input type="password" minLength={6} className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.auth.password} aria-label={S.auth.password} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete={mode === "signup" ? "new-password" : "current-password"} />
           {error && <p role="alert" className="text-sm text-overdue-fg">{error}</p>}
           {notice && <p role="status" className="text-sm text-free-fg">{notice}</p>}
           <Button type="submit" className="w-full" disabled={busy}>{busy ? S.auth.working : mode === "signin" ? S.auth.signIn : S.auth.signUp}</Button>
