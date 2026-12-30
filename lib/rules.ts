@@ -1,17 +1,65 @@
-import type { FreeInterval, Person, Task, Unavailability, WorkBlock } from "./types";
-import { dateAnchor, fmtWall, fmtWallRange, localDateKey, minutesSinceMidnight, wallToISO, weekdayOf } from "./time";
+import type { Person, Task, Unavailability, WorkBlock } from "./types";
+import { fmtClockRange, istMidnightMs, STEP_MINUTES, weekdayOf, wallMinutesMs } from "./time";
 import { isBefore } from "date-fns";
 
-export interface BusyItem { startsAt: string; endsAt: string; kind: "block" | "leave" | "busy"; label: string; }
+/**
+ * Scheduling core. Everything works on absolute time spans (epoch ms, half-open [start, end)),
+ * and a workspace day is IST midnight to the next IST midnight (Asia/Kolkata has no DST).
+ * Spans that cross midnight are valid; each day only sees the part that falls inside it.
+ */
 
-export function isWorkingDay(person: Person, weekday: number): boolean { return person.workingDays.includes(weekday); }
+export interface Span { start: number; end: number; }
+
+export const MINUTE_MS = 60_000;
+export const DAY_MS = 1440 * MINUTE_MS;
+export const SLOT_MS = STEP_MINUTES * MINUTE_MS;
+
+export interface Busy {
+  span: Span;
+  kind: "block" | "leave" | "busy";
+  label: string;
+  taskId?: string;
+}
+
+export function spanOf(startsAt: string, endsAt: string): Span {
+  return { start: Date.parse(startsAt), end: Date.parse(endsAt) };
+}
+
+/** Half-open overlap: touching spans (one ends where the next starts) do not overlap. */
+export function overlaps(a: Span, b: Span): boolean {
+  return a.start < b.end && b.start < a.end;
+}
+
+/** IST day as a span: [midnight, next midnight). */
+export function dayBounds(dateKey: string): Span {
+  const start = istMidnightMs(dateKey);
+  return { start, end: start + DAY_MS };
+}
+
+/** Part of a span inside bounds, or null. */
+export function clipSpan(span: Span, bounds: Span): Span | null {
+  const start = Math.max(span.start, bounds.start);
+  const end = Math.min(span.end, bounds.end);
+  return end > start ? { start, end } : null;
+}
+
+/** Minutes from the IST midnight of dateKey. Can be negative or above 1440 for spans outside the day. */
+export function minutesInDay(ms: number, dateKey: string): number {
+  return (ms - istMidnightMs(dateKey)) / MINUTE_MS;
+}
 
 export function hhmmToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
   return h * 60 + m;
 }
 
-/** Subtract [c0,c1] from [b0,b1]; returns remaining pieces. */
+export function toHHMM(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+/** Subtract [c0,c1] from [b0,b1] on plain numbers; returns remaining pieces. */
 export function subtractInterval(base: [number, number], cut: [number, number]): [number, number][] {
   const [b0, b1] = base;
   const [c0, c1] = cut;
@@ -23,54 +71,158 @@ export function subtractInterval(base: [number, number], cut: [number, number]):
   return out;
 }
 
-/** Free intervals for a day in local wall minutes (0..1440). */
-export function freeWallIntervals(person: Person, weekday: number, isHoliday: boolean, busy: BusyItem[]): [number, number][] {
-  if (isHoliday || !isWorkingDay(person, weekday)) return [];
-  let base: [number, number][] = [[hhmmToMinutes(person.workStart), hhmmToMinutes(person.workEnd)]];
-  const sorted = [...busy].sort((a, b) => minutesSinceMidnight(a.startsAt) - minutesSinceMidnight(b.startsAt));
-  for (const item of sorted) {
-    const c0 = Math.max(0, minutesSinceMidnight(item.startsAt));
-    const c1 = Math.min(1440, minutesSinceMidnight(item.endsAt));
-    if (c1 <= c0) continue;
+/** Subtract a set of spans from a set of spans. */
+export function subtractSpans(base: Span[], cuts: Span[]): Span[] {
+  let current = base.map((b) => [b.start, b.end] as [number, number]);
+  for (const c of cuts) {
     const next: [number, number][] = [];
-    for (const b of base) next.push(...subtractInterval(b, [c0, c1]));
-    base = next;
+    for (const b of current) next.push(...subtractInterval(b, [c.start, c.end]));
+    current = next;
   }
-  return base.filter(([a, b]) => b - a >= 15);
+  return current.filter(([a, b]) => b > a).map(([start, end]) => ({ start, end }));
 }
 
-/** Wall blocks for a person/day, clipped to that local day. */
-export interface WallBlock { startMin: number; endMin: number; block: WorkBlock; }
-export function wallBlocksForDay(personId: string, blocks: WorkBlock[], dateKey: string): WallBlock[] {
-  return blocks
-    .filter((b) => b.personId === personId && sameDay(b.startsAt, dateKey))
-    .map((b) => ({ startMin: minutesSinceMidnight(b.startsAt), endMin: minutesSinceMidnight(b.endsAt), block: b }))
-    .filter((w) => w.endMin > w.startMin)
-    .sort((a, b) => a.startMin - b.startMin);
+export function isWorkingDay(person: Person, dateKey: string, isHoliday: boolean): boolean {
+  return !isHoliday && person.workingDays.includes(weekdayOf(dateKey));
 }
 
-export function unavailabilityForDay(personId: string, items: Unavailability[], dateKey: string) {
-  return items.filter((u) => u.personId === personId && u.approval === "approved" && (sameDay(u.startsAt, dateKey) || sameDay(u.endsAt, dateKey)));
+/** The person's working hours on a date as a span, or null on a holiday / non-working day. */
+export function workingSpan(person: Person, dateKey: string, isHoliday: boolean): Span | null {
+  if (!isWorkingDay(person, dateKey, isHoliday)) return null;
+  const start = istMidnightMs(dateKey) + hhmmToMinutes(person.workStart) * MINUTE_MS;
+  const end = istMidnightMs(dateKey) + hhmmToMinutes(person.workEnd) * MINUTE_MS;
+  return end > start ? { start, end } : null;
 }
 
-/** Free intervals for a day as FreeInterval (ISO instants). */
-export function freeIntervals(person: Person, dateKey: string, isHoliday: boolean, busy: BusyItem[]): FreeInterval[] {
-  const weekday = weekdayOf(dateKey);
-  return freeWallIntervals(person, weekday, isHoliday, busy).map(([a, b]) => ({
-    startsAt: wallToISO(dateKey, toHHMM(a)),
-    endsAt: wallToISO(dateKey, toHHMM(b)),
-  }));
+/** Everything that takes a person's time on a date: approved leave/busy and work blocks that overlap the day. */
+export function busyFor(
+  personId: string,
+  dateKey: string,
+  blocks: WorkBlock[],
+  unavailability: Unavailability[],
+  tasks: Task[],
+  exceptTaskId?: string,
+): Busy[] {
+  const day = dayBounds(dateKey);
+  const out: Busy[] = [];
+  for (const u of unavailability) {
+    if (u.personId !== personId || u.approval !== "approved") continue;
+    const span = spanOf(u.startsAt, u.endsAt);
+    if (!overlaps(span, day)) continue;
+    out.push({
+      span,
+      kind: u.kind,
+      label: u.kind === "leave" ? "On leave" : u.note || "Busy",
+    });
+  }
+  for (const b of blocks) {
+    if (b.personId !== personId) continue;
+    if (exceptTaskId && b.taskId === exceptTaskId) continue;
+    const span = spanOf(b.startsAt, b.endsAt);
+    if (!overlaps(span, day)) continue;
+    const t = tasks.find((x) => x.id === b.taskId);
+    out.push({ span, kind: "block", label: t ? t.title : "Work", taskId: b.taskId });
+  }
+  return out;
 }
 
-export function toHHMM(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+/** Free spans for a day: working hours minus busy time, keeping pieces of at least one 15-minute step. */
+export function freeSpans(person: Person, dateKey: string, isHoliday: boolean, busy: Busy[]): Span[] {
+  const ws = workingSpan(person, dateKey, isHoliday);
+  if (!ws) return [];
+  return subtractSpans([ws], busy.map((b) => b.span)).filter((s) => s.end - s.start >= SLOT_MS);
 }
 
-/** Does the free set fully contain [startMin,endMin]? */
-export function isFreeFor(person: Person, dateKey: string, isHoliday: boolean, busy: BusyItem[], startMin: number, endMin: number): boolean {
-  return freeWallIntervals(person, weekdayOf(dateKey), isHoliday, busy).some(([a, b]) => a <= startMin && b >= endMin);
+/** Does the free set fully contain the booking? */
+export function isFreeFor(person: Person, dateKey: string, isHoliday: boolean, busy: Busy[], booking: Span): boolean {
+  return freeSpans(person, dateKey, isHoliday, busy).some((s) => s.start <= booking.start && s.end >= booking.end);
+}
+
+/** Booking window for a date from workspace wall minutes (end may be past midnight). */
+export function bookingSpan(dateKey: string, startMin: number, endMin: number): Span {
+  return { start: wallMinutesMs(dateKey, startMin), end: wallMinutesMs(dateKey, endMin) };
+}
+
+/** Booking rules that do not depend on anyone's calendar. Returns a plain message, or null when valid. */
+export function validateBooking(booking: Span, dateKey: string): string | null {
+  if (booking.end <= booking.start) return "The end time must be after the start time.";
+  const base = istMidnightMs(dateKey);
+  if (booking.end > base + DAY_MS) return "A booking must finish by midnight.";
+  if ((booking.start - base) % SLOT_MS !== 0 || (booking.end - base) % SLOT_MS !== 0) {
+    return "Times must be in 15-minute steps.";
+  }
+  return null;
+}
+
+function describeBusy(b: Busy, dateKey: string): string {
+  const clipped = clipSpan(b.span, dayBounds(dateKey)) ?? b.span;
+  const range = fmtClockRange(minutesInDay(clipped.start, dateKey), minutesInDay(clipped.end, dateKey));
+  const phrase =
+    b.kind === "leave" ? "on leave" :
+    b.kind === "busy" ? "busy" :
+    `working on ${b.label}`;
+  return `${phrase} ${range}`;
+}
+
+export type ConflictKind = "holiday" | "off" | "hours" | "clash";
+
+export interface Conflict { kind: ConflictKind; message: string; }
+
+/** Why a person cannot take a booking (kind + plain message), or null when they can. */
+export function conflictDetail(person: Person, dateKey: string, isHoliday: boolean, busy: Busy[], booking: Span): Conflict | null {
+  if (isHoliday) return { kind: "holiday", message: `${person.name} has a holiday on this day.` };
+  const ws = workingSpan(person, dateKey, isHoliday);
+  if (!ws) return { kind: "off", message: `${person.name} does not work on this day.` };
+  if (booking.start < ws.start || booking.end > ws.end) {
+    const hours = fmtClockRange(minutesInDay(ws.start, dateKey), minutesInDay(ws.end, dateKey));
+    return { kind: "hours", message: `${person.name} works ${hours}.` };
+  }
+  const hits = busy.filter((b) => overlaps(b.span, booking));
+  if (hits.length === 0) return null;
+  return { kind: "clash", message: `${person.name} is ${hits.map((h) => describeBusy(h, dateKey)).join(", ")}.` };
+}
+
+/** Plain-language reason a person cannot take a booking, or null when they can. */
+export function conflictFor(person: Person, dateKey: string, isHoliday: boolean, busy: Busy[], booking: Span): string | null {
+  return conflictDetail(person, dateKey, isHoliday, busy, booking)?.message ?? null;
+}
+
+/** The first plain-language reason a set of people cannot take the booking, or null when all can. */
+export function scheduleProblem(
+  people: Person[],
+  personIds: string[],
+  dateKey: string,
+  isHoliday: boolean,
+  busyByPerson: Map<string, Busy[]>,
+  booking: Span,
+): string | null {
+  if (personIds.length === 0) return "Pick at least one person.";
+  const timeProblem = validateBooking(booking, dateKey);
+  if (timeProblem) return timeProblem;
+  for (const id of personIds) {
+    const person = people.find((p) => p.id === id);
+    if (!person) return "One of the people is not in this studio.";
+    const conflict = conflictFor(person, dateKey, isHoliday, busyByPerson.get(id) ?? [], booking);
+    if (conflict) return conflict;
+  }
+  return null;
+}
+
+/** People sorted: free for the exact window first, then by name. */
+export function rankPeople(
+  people: Person[],
+  dateKey: string,
+  isHoliday: boolean,
+  busyByPerson: Map<string, Busy[]>,
+  booking: Span,
+): { person: Person; free: boolean; conflict: string | null; kind: ConflictKind | null }[] {
+  return people
+    .map((p) => {
+      const busy = busyByPerson.get(p.id) ?? [];
+      const detail = conflictDetail(p, dateKey, isHoliday, busy, booking);
+      return { person: p, free: detail === null, conflict: detail?.message ?? null, kind: detail?.kind ?? null };
+    })
+    .sort((a, b) => Number(b.free) - Number(a.free) || a.person.name.localeCompare(b.person.name));
 }
 
 /** Overdue is calculated, never stored. */
@@ -79,59 +231,3 @@ export function isOverdue(task: Task, now = new Date()): boolean {
   if (!task.dueAt) return false;
   return isBefore(new Date(task.dueAt), now);
 }
-
-/** Plain-language conflict description for a proposed window. */
-export function conflictText(person: Person, dateKey: string, isHoliday: boolean, busy: BusyItem[], startMin: number, endMin: number): string | null {
-  const weekday = weekdayOf(dateKey);
-  if (isHoliday) return `${person.name} has a holiday on this day.`;
-  if (!isWorkingDay(person, weekday)) return `${person.name} does not work on this day.`;
-  const ws = hhmmToMinutes(person.workStart);
-  const we = hhmmToMinutes(person.workEnd);
-  if (startMin < ws || endMin > we) return `${person.name} works ${fmtWall(ws)}–${fmtWall(we)}.`;
-  const conflicts = busy.filter((b) => {
-    const c0 = minutesSinceMidnight(b.startsAt);
-    const c1 = minutesSinceMidnight(b.endsAt);
-    return c0 < endMin && c1 > startMin;
-  });
-  if (conflicts.length === 0) return null;
-  return `${person.name} is ${conflicts.map((c) => `${c.label} ${fmtWallRange(minutesSinceMidnight(c.startsAt), minutesSinceMidnight(c.endsAt))}`).join(", ")}.`;
-}
-
-/** People sorted: free for the window first, then not free. */
-export function rankPeopleByFree(
-  people: Person[],
-  dateKey: string,
-  isHoliday: boolean,
-  busyByPerson: Map<string, BusyItem[]>,
-  startMin: number,
-  endMin: number,
-): { person: Person; free: boolean; conflict: string | null }[] {
-  return people
-    .map((p) => {
-      const busy = busyByPerson.get(p.id) ?? [];
-      const free = isFreeFor(p, dateKey, isHoliday, busy, startMin, endMin);
-      return { person: p, free, conflict: free ? null : conflictText(p, dateKey, isHoliday, busy, startMin, endMin) };
-    })
-    .sort((a, b) => Number(b.free) - Number(a.free) || a.person.name.localeCompare(b.person.name));
-}
-
-/** Build busy items for a person on a date: approved leave + busy blocks + work blocks. */
-export function busyItemsFor(personId: string, blocks: WorkBlock[], unavailability: Unavailability[], tasks: Task[], dateKey: string): BusyItem[] {
-  const out: BusyItem[] = [];
-  for (const u of unavailability) {
-    if (u.personId !== personId || u.approval !== "approved") continue;
-    if (!sameDay(u.startsAt, dateKey) && !sameDay(u.endsAt, dateKey)) continue;
-    out.push({ startsAt: u.startsAt, endsAt: u.endsAt, kind: u.kind, label: u.kind === "leave" ? "On leave" : "Busy" });
-  }
-  for (const b of blocks) {
-    if (b.personId !== personId) continue;
-    if (!sameDay(b.startsAt, dateKey) && !sameDay(b.endsAt, dateKey)) continue;
-    const t = tasks.find((x) => x.id === b.taskId);
-    out.push({ startsAt: b.startsAt, endsAt: b.endsAt, kind: "block", label: t ? t.title : "Work" });
-  }
-  return out;
-}
-
-export function sameDay(iso: string, dateKey: string): boolean { return localDateKey(iso) === dateKey; }
-
-export function dateAnchorFor(dateKey: string): Date { return dateAnchor(dateKey); }

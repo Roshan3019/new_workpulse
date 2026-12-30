@@ -29,4 +29,13 @@ describe("gantt layout", () => {
     expect(clippedRange(1260, 1400, axis)).toBeNull();
     expect(clippedRange(0, 540, axis)).toBeNull();
   });
+
+  it("widens the axis to cover out-of-hours bookings so they are not dropped", () => {
+    const axis = axisRangeForDays(
+      [{ workStart: "10:00", workEnd: "19:00" }],
+      [{ startMin: 120, endMin: 240 }] // 02:00–04:00
+    );
+    expect(axis).toEqual({ start: 120, end: 1140 });
+    expect(clippedRange(120, 240, axis)).not.toBeNull();
+  });
 });

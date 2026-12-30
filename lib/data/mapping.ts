@@ -73,6 +73,7 @@ export function mapPeople(
         email: profile?.email ?? "",
         role: m.role,
         active: m.status === "active",
+        membershipId: m.id,
         teamIds: teamsByMembership.get(m.id) ?? [],
         workingDays: m.working_days ?? studio.working_days,
         workStart: timeHHMM(m.work_start, timeHHMM(studio.work_start, "10:00")),

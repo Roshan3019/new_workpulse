@@ -13,7 +13,10 @@ import { cn } from "@/lib/cn";
 const COLUMNS = "184px minmax(568px, 1fr)";
 
 export function DayGantt({ days, dateKey, onTaskClick }: { days: PersonDay[]; dateKey: string; onTaskClick: (task: Task) => void }) {
-  const axis = axisRangeForDays(days.map((d) => d.person));
+  const axis = axisRangeForDays(
+    days.map((d) => d.person),
+    days.flatMap((d) => d.items.map((i) => ({ startMin: i.startMin, endMin: i.endMin })))
+  );
   const ticks: number[] = [];
   for (let t = axis.start; t <= axis.end; t += 60) ticks.push(t);
   const nowDate = new Date();

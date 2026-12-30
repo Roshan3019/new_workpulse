@@ -14,19 +14,17 @@ export interface AssignState {
   teamId: string | null;
   needsReview: boolean;
   date: string;
-  hours: number;
   scheduleLater: boolean;
   start: string;
   end: string;
-  personId: string | null;
-  conflict: string | null;
+  personIds: string[];
   prefilled: boolean;
 }
 
 export const initialAssign: AssignState = {
   open: false, step: 1, title: "", clientId: null, newClientName: "", dueDate: "", notes: "",
-  priority: "normal", teamId: null, needsReview: false, date: "", hours: 2, scheduleLater: false,
-  start: "10:00", end: "12:00", personId: null, conflict: null, prefilled: false,
+  priority: "normal", teamId: null, needsReview: false, date: "", scheduleLater: false,
+  start: "10:00", end: "12:00", personIds: [], prefilled: false,
 };
 
 export interface AssignContextValue {

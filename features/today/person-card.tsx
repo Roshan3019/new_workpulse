@@ -66,7 +66,7 @@ export function PersonCard({ day, dateKey, nowMin }: { day: PersonDay; dateKey: 
         </div>
         {nextFree && (
           <AssignButton
-            prefill={{ personId: person.id, date: dateKey, start: toHHMM(nextFree.startMin), end: toHHMM(nextFree.endMin) }}
+            prefill={{ personIds: [person.id], date: dateKey, start: toHHMM(nextFree.startMin), end: toHHMM(nextFree.endMin) }}
             size="sm"
             variant="secondary"
           >
@@ -92,7 +92,7 @@ export function PersonCard({ day, dateKey, nowMin }: { day: PersonDay; dateKey: 
             <button
               key={`free-${i}`}
               type="button"
-              onClick={() => open({ personId: person.id, date: dateKey, start: toHHMM(f.startMin), end: toHHMM(f.endMin) })}
+              onClick={() => open({ personIds: [person.id], date: dateKey, start: toHHMM(f.startMin), end: toHHMM(f.endMin) })}
               aria-label={S.today.freeSegment(rangeLabel)}
               title={S.today.freeSegment(rangeLabel)}
               className="absolute inset-y-1.5 overflow-hidden rounded bg-free-bg px-1.5 text-left hover:brightness-95"
@@ -114,7 +114,7 @@ export function PersonCard({ day, dateKey, nowMin }: { day: PersonDay; dateKey: 
               className="absolute inset-y-1.5 flex items-center overflow-hidden rounded border border-warn-fg/30 bg-warn-bg px-1.5 text-warn-fg"
               style={{ left: `${positionPct(range[0], axis)}%`, width: `${widthPct(range, axis)}%`, backgroundImage: "repeating-linear-gradient(45deg, rgba(138,90,0,0.16) 0 6px, transparent 6px 12px)" }}
             >
-              <span className="sr-only">{`${label} ${fmtWallRange(u.startMin, u.endMin)}`}</span>
+              <span className="sr-only tabular-nums">{`${label} ${fmtWallRange(u.startMin, u.endMin)}`}</span>
               {widthPct(range, axis) >= 25 && <span aria-hidden="true" className="truncate text-[13px] font-medium">{label}</span>}
             </span>
           );

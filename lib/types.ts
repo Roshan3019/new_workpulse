@@ -14,6 +14,7 @@ export interface Person {
   workStart: string; // "10:00" local
   workEnd: string; // "19:00" local
   color: string; // avatar hue
+  membershipId?: string; // needed to change team membership
 }
 
 export interface Team { id: string; name: string; }

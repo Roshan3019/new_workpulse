@@ -164,7 +164,7 @@ export function Onboarding({ session }: { session: Session }) {
         <h2 className="font-semibold">{S.onboarding.joinTitle}</h2>
         <form onSubmit={joinByCode} className="mt-2 space-y-2">
           <input
-            className="h-11 w-full rounded-card border border-border px-3 text-sm uppercase"
+            className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm"
             placeholder={S.onboarding.joinCode}
             aria-label={S.onboarding.joinCode}
             value={code}
@@ -189,7 +189,7 @@ function Shell({ email, onSignOut, children }: { email: string; onSignOut: () =>
   return (
     <main className="min-h-screen bg-bg px-4 py-10">
       <div className="mx-auto max-w-lg card p-6">
-        <h1 className="text-xl font-semibold tracking-tight">{S.onboarding.title}</h1>
+        <h1 className="text-2xl tracking-tight">{S.onboarding.title}</h1>
         <div className="mt-4">{children}</div>
         <div className="mt-8 flex items-center justify-between border-t border-border pt-4 text-[13px] text-secondary">
           <span>{S.onboarding.signedInAs(email)}</span>

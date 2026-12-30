@@ -9,9 +9,10 @@ import { Badge, statusLabel } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
-import { formatRange, formatTime } from "@/lib/time";
+import { formatTime } from "@/lib/time";
 import { isOverdue } from "@/lib/rules";
 import { cn } from "@/lib/cn";
+import { ScheduleEditor } from "@/features/tasks/schedule-editor";
 
 const tabs = [
   { id: "notes", label: S.taskPanel.notes, icon: PencilLine },
@@ -21,8 +22,10 @@ const tabs = [
   { id: "history", label: S.taskPanel.history, icon: History },
 ] as const;
 
-export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }) {
+export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () => void }) {
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("notes");
+  // Status change in flight, shown straight away so the highlight moves with the click.
+  const [pendingStatus, setPendingStatus] = useState<TaskStatus | null>(null);
   const [comment, setComment] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkLabel, setLinkLabel] = useState("");
@@ -30,7 +33,11 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<TaskDetailData>({ comments: [], links: [], activity: [] });
   const ws = useWorkspace();
-  const { people, clients, workBlocks, me, revision, supabase, isAdmin } = ws;
+  const { people, clients, me, revision, supabase, isAdmin, tasks } = ws;
+  // The workspace copy is the live one; the panel was opened with a snapshot that goes stale after a save.
+  const task = tasks.find((t) => t.id === opened.id) ?? opened;
+  const shownStatus: TaskStatus = pendingStatus ?? task.status;
+  const shownTask: Task = { ...task, status: shownStatus };
   const statusOptions: TaskStatus[] = ["pending", "in_progress", "in_review", "done"];
   const canSetStatus = isAdmin || task.assigneeIds.includes(me.userId) || task.createdBy === me.userId;
   const myName = people.find((p) => p.id === me.userId)?.name ?? "";
@@ -61,13 +68,17 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
   }
 
   async function changeStatus(status: TaskStatus) {
-    if (status === task.status) return;
+    if (status === shownStatus) return;
     setError(null);
+    setPendingStatus(status);
     try {
       await setTaskStatus(ctx, task, status, myName, S.status[status]);
+      await ws.refresh();
       await reloadDetail();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not change the status.");
+    } finally {
+      setPendingStatus(null);
     }
   }
 
@@ -96,8 +107,7 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
 
   const clientObj = clients.find((c) => c.id === task.clientId);
   const assignees = people.filter((p) => task.assigneeIds.includes(p.id));
-  const blocks = workBlocks.filter((b) => b.taskId === task.id);
-  const overdue = isOverdue(task);
+  const overdue = isOverdue(shownTask);
 
   return createPortal(
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={task.title}>
@@ -110,7 +120,7 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
               <h2 className="font-semibold truncate">{task.title}</h2>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <Badge status={overdue ? "overdue" : task.status} label={statusLabel(overdue ? "overdue" : task.status)} />
+              <Badge status={overdue ? "overdue" : shownStatus} label={statusLabel(overdue ? "overdue" : shownStatus)} />
               {task.priority === "urgent" && <Badge status="in_review" label={S.assign.urgent} />}
               {task.needsReview && <Badge status="neutral" label={S.assign.needsReviewLabel} />}
             </div>
@@ -126,9 +136,9 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
                 <button
                   key={st}
                   type="button"
-                  aria-pressed={task.status === st}
+                  aria-pressed={shownStatus === st}
                   onClick={() => changeStatus(st)}
-                  className={cn("h-9 px-3 rounded-card border text-sm", task.status === st ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary hover:bg-bg")}
+                  className={cn("h-9 px-3 rounded-card border text-sm", shownStatus === st ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary hover:bg-bg")}
                 >
                   {S.status[st]}
                 </button>
@@ -160,23 +170,7 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
               </div>
             </div>
           )}
-          {tab === "schedule" && (
-            <ul className="space-y-2">
-              {blocks.length === 0 && <li className="hint">{S.tasks.notScheduled}</li>}
-              {blocks.map((b) => {
-                const p = people.find((x) => x.id === b.personId);
-                return (
-                  <li key={b.id} className="card px-3 py-2 flex items-center gap-3">
-                    {p && <Avatar name={p.name} color={p.color} size={28} />}
-                    <div>
-                      <div className="text-sm font-medium">{p?.name}</div>
-                      <div className="hint">{formatRange(b.startsAt, b.endsAt)}</div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {tab === "schedule" && <ScheduleEditor task={task} />}
           {error && <p role="alert" className="mb-3 text-sm text-overdue-fg">{error}</p>}
           {tab === "comments" && (
             <div className="space-y-3">
@@ -193,7 +187,7 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
                 );
               })}
               <div className="flex gap-2">
-                <input className="flex-1 h-11 rounded-card border border-border px-3 text-sm" placeholder={S.taskPanel.addComment} value={comment} onChange={(e) => setComment(e.target.value)} />
+                <input className="flex-1 h-11 rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.taskPanel.addComment} value={comment} onChange={(e) => setComment(e.target.value)} />
                 <Button size="sm" disabled={!comment.trim()} onClick={sendComment}>{S.taskPanel.send}</Button>
               </div>
             </div>
@@ -205,8 +199,8 @@ export function TaskPanel({ task, onClose }: { task: Task; onClose: () => void }
               ))}
               {linkOpen ? (
                 <li className="space-y-2">
-                  <input className="h-11 w-full rounded-card border border-border px-3 text-sm" placeholder={S.taskPanel.linkLabel} aria-label={S.taskPanel.linkLabel} value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} />
-                  <input className="h-11 w-full rounded-card border border-border px-3 text-sm" placeholder={S.taskPanel.linkUrl} aria-label={S.taskPanel.linkUrl} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
+                  <input className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.taskPanel.linkLabel} aria-label={S.taskPanel.linkLabel} value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} />
+                  <input className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.taskPanel.linkUrl} aria-label={S.taskPanel.linkUrl} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
                   <div className="flex gap-2">
                     <Button size="sm" onClick={sendLink}>{S.taskPanel.addLink}</Button>
                     <Button size="sm" variant="ghost" onClick={() => setLinkOpen(false)}>{S.common.cancel}</Button>

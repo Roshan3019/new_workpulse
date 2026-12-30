@@ -83,7 +83,7 @@ export default function MyDayPage() {
   return (
     <AppShell role="member">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{S.myDay.title}</h1>
+        <h1 className="text-2xl tracking-tight">{S.myDay.title}</h1>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={() => setForm(form === "busy" ? null : "busy")} aria-pressed={form === "busy"}><CalendarPlus size={16} /> {S.myDay.imBusy}</Button>
           <Button variant="secondary" size="sm" onClick={() => setForm(form === "leave" ? null : "leave")} aria-pressed={form === "leave"}><Sun size={16} /> {S.myDay.requestLeave}</Button>
@@ -100,24 +100,24 @@ export default function MyDayPage() {
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <label className="block">
               <span className="label mb-1.5 block">{S.flows.requestDate}</span>
-              <input type="date" min={todayKey()} value={formDate} onChange={(e) => setFormDate(e.target.value)} className="h-11 w-full rounded-card border border-border bg-surface px-3 text-sm" />
+              <input type="date" min={todayKey()} value={formDate} onChange={(e) => setFormDate(e.target.value)} className="h-11 w-full rounded-card border border-border bg-surface px-3 text-base md:text-sm" />
             </label>
             <label className="block">
               <span className="label mb-1.5 block">{S.flows.requestFrom}</span>
-              <select value={fromMin} onChange={(e) => setFromMin(Number(e.target.value))} className="h-11 w-full rounded-card border border-border bg-surface px-3 text-sm">
+              <select value={fromMin} onChange={(e) => setFromMin(Number(e.target.value))} className="h-11 w-full rounded-card border border-border bg-surface px-3 text-base md:text-sm">
                 {TIME_OPTIONS.map((m) => <option key={m} value={m}>{fmtWall(m)}</option>)}
               </select>
             </label>
             <label className="block">
               <span className="label mb-1.5 block">{S.flows.requestTo}</span>
-              <select value={toMin} onChange={(e) => setToMin(Number(e.target.value))} className="h-11 w-full rounded-card border border-border bg-surface px-3 text-sm">
+              <select value={toMin} onChange={(e) => setToMin(Number(e.target.value))} className="h-11 w-full rounded-card border border-border bg-surface px-3 text-base md:text-sm">
                 {TIME_OPTIONS.filter((m) => m > 0).map((m) => <option key={m} value={m}>{fmtWall(m)}</option>)}
               </select>
             </label>
           </div>
           <label className="mt-3 block">
             <span className="label mb-1.5 block">{S.flows.requestNote}</span>
-            <input value={note} onChange={(e) => setNote(e.target.value)} className="h-11 w-full rounded-card border border-border bg-surface px-3 text-sm" />
+            <input value={note} onChange={(e) => setNote(e.target.value)} className="h-11 w-full rounded-card border border-border bg-surface px-3 text-base md:text-sm" />
           </label>
           <div className="mt-4 flex gap-2">
             <Button size="sm" onClick={() => submitRequest(form)}>{S.flows.sendRequest}</Button>
@@ -130,7 +130,7 @@ export default function MyDayPage() {
         {current ? (
           <div>
             <Badge status="in_progress" label={S.myDay.current} />
-            <h2 className="mt-2 text-2xl font-semibold">{current.task?.title ?? "Work"}</h2>
+            <h2 className="mt-2 text-2xl">{current.task?.title ?? "Work"}</h2>
             <div className="mt-1 hint">{current.task ? clients.find((c) => c.id === current.task!.clientId)?.name ?? "" : ""} · {fmtWallRange(current.startMin, current.endMin)}</div>
             {current.task && (
               <div className="mt-4 flex flex-wrap gap-2">

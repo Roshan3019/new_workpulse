@@ -73,7 +73,7 @@ export default function CalendarPage() {
                   {holiday && <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-warn-fg" aria-hidden title={holiday.name} />}
                   <span className="hidden sm:flex items-center">
                     {avatars.length > 0 ? <AvatarStack people={avatars.map((d) => d.person)} max={3} size={20} /> : null}
-                    {extra > 0 && <span className="text-[11px] text-secondary ml-1">{S.calendar.more(extra)}</span>}
+                    {extra > 0 && <span className="text-xs text-secondary tabular-nums ml-1">{S.calendar.more(extra)}</span>}
                   </span>
                   {/* Phone dots */}
                   <span className="sm:hidden flex gap-0.5">{dayPeople.slice(0, 3).map((d) => <span key={d.person.id} className="h-1.5 w-1.5 rounded-full" style={{ background: d.person.color }} />)}</span>
@@ -91,11 +91,11 @@ export default function CalendarPage() {
               <p className="hint mt-1">{S.calendar.timelineHint}</p>
             </div>
             <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
-              <select className="h-11 flex-1 rounded-card border border-border px-3 text-sm lg:w-44 lg:flex-none" value={personFilter} onChange={(e) => setPersonFilter(e.target.value)} aria-label={S.calendar.filterPerson}>
+              <select className="h-11 flex-1 rounded-card border border-border px-3 text-base md:text-sm lg:w-44 lg:flex-none" value={personFilter} onChange={(e) => setPersonFilter(e.target.value)} aria-label={S.calendar.filterPerson}>
                 <option value="all">{S.calendar.allPeople}</option>
                 {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
-              <select className="h-11 flex-1 rounded-card border border-border px-3 text-sm lg:w-40 lg:flex-none" value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label={S.calendar.filterTeam}>
+              <select className="h-11 flex-1 rounded-card border border-border px-3 text-base md:text-sm lg:w-40 lg:flex-none" value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label={S.calendar.filterTeam}>
                 <option value="all">{S.calendar.allTeams}</option>
                 {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
