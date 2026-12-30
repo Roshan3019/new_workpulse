@@ -14,7 +14,6 @@ export interface AssignState {
   teamId: string | null;
   needsReview: boolean;
   date: string;
-  hours: number;
   scheduleLater: boolean;
   start: string;
   end: string;
@@ -24,7 +23,7 @@ export interface AssignState {
 
 export const initialAssign: AssignState = {
   open: false, step: 1, title: "", clientId: null, newClientName: "", dueDate: "", notes: "",
-  priority: "normal", teamId: null, needsReview: false, date: "", hours: 2, scheduleLater: false,
+  priority: "normal", teamId: null, needsReview: false, date: "", scheduleLater: false,
   start: "10:00", end: "12:00", personIds: [], prefilled: false,
 };
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bookingSpan,
   busyFor,
+  conflictDetail,
   clipSpan,
   dayBounds,
   freeSpans,
@@ -259,5 +260,28 @@ describe("time helpers", () => {
     const iso = wallToISO(MON, "14:00");
     expect(localDateKey(iso)).toBe(MON);
     expect(wallMinutesToISO(MON, 840)).toBe(iso);
+  });
+});
+
+describe("conflict reasons", () => {
+  it("says outside working hours separately from a clash", () => {
+    const c = conflictDetail(person, MON, false, [], bookingSpan(MON, 120, 240)); // 02:00–04:00
+    expect(c?.kind).toBe("hours");
+    expect(c?.message).toContain("works");
+  });
+  it("reports a day off and a holiday", () => {
+    expect(conflictDetail(person, "2026-12-27", false, [], bookingSpan("2026-12-27", 600, 660))?.kind).toBe("off");
+    expect(conflictDetail(person, MON, true, [], bookingSpan(MON, 600, 660))?.kind).toBe("holiday");
+  });
+  it("reports a real clash inside working hours", () => {
+    const busy: Busy[] = [{ kind: "busy", span: bookingSpan(MON, 600, 660), label: "Busy" }];
+    const c = conflictDetail(person, MON, false, busy, bookingSpan(MON, 630, 690));
+    expect(c?.kind).toBe("clash");
+  });
+  it("is free when inside hours with nothing booked", () => {
+    expect(conflictDetail(person, MON, false, [], bookingSpan(MON, 600, 660))).toBeNull();
+  });
+  it("refuses a booking that runs past midnight", () => {
+    expect(validateBooking(bookingSpan(MON, 1380, 1500), MON)).toMatch(/midnight/);
   });
 });

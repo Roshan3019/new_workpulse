@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
 import { useWorkspace, useWorkspaceContext } from "@/lib/data/workspace-context";
 import { createTaskFromAssign } from "@/lib/data/mutations";
-import { bookingSpan, busyFor, rankPeople, scheduleProblem, validateBooking, type Span } from "@/lib/rules";
-import { fmtWallRange, hhmmToMin, toHHMM, todayKey } from "@/lib/time";
+import { bookingSpan, busyFor, rankPeople, scheduleProblem, validateBooking, type ConflictKind, type Span } from "@/lib/rules";
+import { endAfter, fmtWallRange, hhmmToMin, todayKey } from "@/lib/time";
 import type { Holiday, Person, Task, Unavailability, WorkBlock } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
@@ -183,16 +183,18 @@ function StepWhat() {
   );
 }
 
+const HOUR_OPTIONS = [1, 2, 3, 4, 6, 8];
+const DEFAULT_DURATION = 120;
+
 function StepWhen() {
   const { state, setState } = useAssign();
   useEffect(() => {
     if (!state.date) setState({ date: todayKey() });
   }, [state.date, setState]);
-  const hoursToTimes = (h: number) => {
-    const start = hhmmToMin(state.start);
-    const end = start + h * 60;
-    setState({ start: toHHMM(start), end: toHHMM(end) });
-  };
+  const durationMin = hhmmToMin(state.end) - hhmmToMin(state.start);
+  const activeDuration = durationMin > 0 ? durationMin : DEFAULT_DURATION;
+  // The highlighted "Hours needed" is whatever the start and end actually span.
+  const selectedHours = HOUR_OPTIONS.find((h) => h * 60 === durationMin) ?? null;
   return (
     <div className="space-y-4">
       <Field label={S.assign.dateLabel}>
@@ -200,13 +202,29 @@ function StepWhen() {
       </Field>
       <Field label={S.assign.hoursLabel}>
         <div className="flex flex-wrap gap-2">
-          {[1, 2, 3, 4, 6, 8].map((h) => (
-            <button key={h} type="button" onClick={() => hoursToTimes(h)} className={cn("h-11 px-4 rounded-card border text-sm", state.hours === h ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary")}>{h}h</button>
+          {HOUR_OPTIONS.map((h) => (
+            <button
+              key={h}
+              type="button"
+              aria-pressed={selectedHours === h}
+              onClick={() => setState({ end: endAfter(state.start, h * 60) })}
+              className={cn("h-11 px-4 rounded-card border text-sm", selectedHours === h ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary")}
+            >
+              {h}h
+            </button>
           ))}
         </div>
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label={S.assign.startLabel}><input type="time" step={900} className={inputCls} value={state.start} onChange={(e) => setState({ start: e.target.value })} /></Field>
+        <Field label={S.assign.startLabel}>
+          <input
+            type="time"
+            step={900}
+            className={inputCls}
+            value={state.start}
+            onChange={(e) => setState({ start: e.target.value, end: endAfter(e.target.value, activeDuration) })}
+          />
+        </Field>
         <Field label={S.assign.endLabel}><input type="time" step={900} className={inputCls} value={state.end} onChange={(e) => setState({ end: e.target.value })} /></Field>
       </div>
       <label className="flex items-center gap-3 card p-4">
@@ -215,6 +233,16 @@ function StepWhen() {
       </label>
     </div>
   );
+}
+
+function conflictBadge(kind: ConflictKind | null): string {
+  switch (kind) {
+    case "hours": return S.assign.outsideHours;
+    case "holiday": return S.assign.holidayBadge;
+    case "off": return S.assign.dayOffBadge;
+    case "clash": return S.assign.busyBadge;
+    default: return S.assign.conflict;
+  }
 }
 
 /** Why the Assign form cannot be saved yet, or null. Scheduling later never blocks. */
@@ -260,7 +288,7 @@ function StepWho() {
       <p className="hint">{S.assign.whoHelp}</p>
       {timeProblem && <p className="text-[13px] text-warn-fg bg-warn-bg rounded-card px-3 py-2">{timeProblem}</p>}
       <ul className="space-y-2">
-        {ranked.map(({ person, free, conflict }) => {
+        {ranked.map(({ person, free, conflict, kind }) => {
           const active = state.personIds.includes(person.id);
           return (
             <li key={person.id}>
@@ -276,7 +304,7 @@ function StepWho() {
                     {free ? `${S.assign.freeSlot} ${fmtWallRange(startMin, endMin)}` : conflict ?? S.assign.conflict}
                   </span>
                 </span>
-                {!free && <span className="text-[13px] text-warn-fg bg-warn-bg rounded-full px-2 py-0.5">{S.assign.conflict}</span>}
+                {!free && <span className="text-[13px] text-warn-fg bg-warn-bg rounded-full px-2 py-0.5">{conflictBadge(kind)}</span>}
               </button>
             </li>
           );

@@ -3,14 +3,24 @@ import { hhmmToMin } from "@/lib/time";
 
 export interface AxisRange { start: number; end: number; }
 
-/** Time axis covering everyone's working hours, snapped to whole hours. */
-export function axisRangeForDays(people: Pick<Person, "workStart" | "workEnd">[]): AxisRange {
+/**
+ * Time axis covering everyone's working hours AND every booking or busy span on the day,
+ * snapped to whole hours. Without the items, a booking outside working hours would be clipped away.
+ */
+export function axisRangeForDays(
+  people: Pick<Person, "workStart" | "workEnd">[],
+  items: { startMin: number; endMin: number }[] = []
+): AxisRange {
   const valid = people
     .map((p) => ({ start: hhmmToMin(p.workStart), end: hhmmToMin(p.workEnd) }))
     .filter((r) => r.end > r.start);
-  if (valid.length === 0) return { start: 9 * 60, end: 18 * 60 };
-  const start = Math.floor(Math.min(...valid.map((r) => r.start)) / 60) * 60;
-  const end = Math.ceil(Math.max(...valid.map((r) => r.end)) / 60) * 60;
+  const spans: { start: number; end: number }[] = [
+    ...valid,
+    ...items.filter((i) => i.endMin > i.startMin).map((i) => ({ start: i.startMin, end: i.endMin })),
+  ];
+  if (spans.length === 0) return { start: 9 * 60, end: 18 * 60 };
+  const start = Math.max(0, Math.floor(Math.min(...spans.map((r) => r.start)) / 60) * 60);
+  const end = Math.min(24 * 60, Math.ceil(Math.max(...spans.map((r) => r.end)) / 60) * 60);
   return { start, end: Math.max(end, start + 60) };
 }
 

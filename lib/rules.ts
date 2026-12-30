@@ -147,6 +147,7 @@ export function bookingSpan(dateKey: string, startMin: number, endMin: number): 
 export function validateBooking(booking: Span, dateKey: string): string | null {
   if (booking.end <= booking.start) return "The end time must be after the start time.";
   const base = istMidnightMs(dateKey);
+  if (booking.end > base + DAY_MS) return "A booking must finish by midnight.";
   if ((booking.start - base) % SLOT_MS !== 0 || (booking.end - base) % SLOT_MS !== 0) {
     return "Times must be in 15-minute steps.";
   }
@@ -163,17 +164,27 @@ function describeBusy(b: Busy, dateKey: string): string {
   return `${phrase} ${range}`;
 }
 
-/** Plain-language reason a person cannot take a booking, or null when they can. */
-export function conflictFor(person: Person, dateKey: string, isHoliday: boolean, busy: Busy[], booking: Span): string | null {
-  if (isHoliday) return `${person.name} has a holiday on this day.`;
+export type ConflictKind = "holiday" | "off" | "hours" | "clash";
+
+export interface Conflict { kind: ConflictKind; message: string; }
+
+/** Why a person cannot take a booking (kind + plain message), or null when they can. */
+export function conflictDetail(person: Person, dateKey: string, isHoliday: boolean, busy: Busy[], booking: Span): Conflict | null {
+  if (isHoliday) return { kind: "holiday", message: `${person.name} has a holiday on this day.` };
   const ws = workingSpan(person, dateKey, isHoliday);
-  if (!ws) return `${person.name} does not work on this day.`;
+  if (!ws) return { kind: "off", message: `${person.name} does not work on this day.` };
   if (booking.start < ws.start || booking.end > ws.end) {
-    return `${person.name} works ${fmtClockRange(minutesInDay(ws.start, dateKey), minutesInDay(ws.end, dateKey))}.`;
+    const hours = fmtClockRange(minutesInDay(ws.start, dateKey), minutesInDay(ws.end, dateKey));
+    return { kind: "hours", message: `${person.name} works ${hours}.` };
   }
   const hits = busy.filter((b) => overlaps(b.span, booking));
   if (hits.length === 0) return null;
-  return `${person.name} is ${hits.map((h) => describeBusy(h, dateKey)).join(", ")}.`;
+  return { kind: "clash", message: `${person.name} is ${hits.map((h) => describeBusy(h, dateKey)).join(", ")}.` };
+}
+
+/** Plain-language reason a person cannot take a booking, or null when they can. */
+export function conflictFor(person: Person, dateKey: string, isHoliday: boolean, busy: Busy[], booking: Span): string | null {
+  return conflictDetail(person, dateKey, isHoliday, busy, booking)?.message ?? null;
 }
 
 /** The first plain-language reason a set of people cannot take the booking, or null when all can. */
@@ -204,12 +215,12 @@ export function rankPeople(
   isHoliday: boolean,
   busyByPerson: Map<string, Busy[]>,
   booking: Span,
-): { person: Person; free: boolean; conflict: string | null }[] {
+): { person: Person; free: boolean; conflict: string | null; kind: ConflictKind | null }[] {
   return people
     .map((p) => {
       const busy = busyByPerson.get(p.id) ?? [];
-      const free = isFreeFor(p, dateKey, isHoliday, busy, booking);
-      return { person: p, free, conflict: free ? null : conflictFor(p, dateKey, isHoliday, busy, booking) };
+      const detail = conflictDetail(p, dateKey, isHoliday, busy, booking);
+      return { person: p, free: detail === null, conflict: detail?.message ?? null, kind: detail?.kind ?? null };
     })
     .sort((a, b) => Number(b.free) - Number(a.free) || a.person.name.localeCompare(b.person.name));
 }

@@ -154,3 +154,9 @@ export function shiftDateKey(dateKey: string, n: number): string {
 export function wallMinutesMs(dateKey: string, minutes: number): number {
   return istMidnightMs(dateKey) + minutes * 60_000;
 }
+
+/** End time HH:mm for a start and a duration in minutes. Clamped to 23:45 so a booking never crosses midnight in the form. */
+export function endAfter(startHHMM: string, durationMin: number): string {
+  const end = hhmmToMin(startHHMM) + durationMin;
+  return toHHMM(Math.min(Math.max(end, 0), 23 * 60 + 45));
+}

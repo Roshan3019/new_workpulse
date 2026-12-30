@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import type { Person, Team } from "@/lib/types";
 import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ export default function SettingsPage() {
   const [start, setStart] = useState(timeHHMM(studio.work_start, "10:00"));
   const [end, setEnd] = useState(timeHHMM(studio.work_end, "19:00"));
   const [teamName, setTeamName] = useState("");
+  const [openTeamId, setOpenTeamId] = useState<string | null>(null);
   const [clientName, setClientName] = useState("");
   const [clientColor, setClientColor] = useState("#2F5BEA");
   const [holidayName, setHolidayName] = useState("");
@@ -61,6 +63,25 @@ export default function SettingsPage() {
       const { error: err } = await supabase.from("teams").insert({ studio_id: studioId, name: teamName.trim() });
       if (err) throw err;
       setTeamName("");
+    });
+  }
+
+  function setTeamMember(person: Person, team: Team, on: boolean) {
+    run(async () => {
+      if (!person.membershipId) throw new Error("This person is not a member of the studio yet.");
+      if (on) {
+        const { error: err } = await supabase
+          .from("membership_teams")
+          .insert({ membership_id: person.membershipId, team_id: team.id, studio_id: studioId });
+        if (err) throw err;
+      } else {
+        const { error: err } = await supabase
+          .from("membership_teams")
+          .delete()
+          .eq("membership_id", person.membershipId)
+          .eq("team_id", team.id);
+        if (err) throw err;
+      }
     });
   }
 
@@ -126,12 +147,53 @@ export default function SettingsPage() {
           <h2 className="font-semibold">{S.settings.teams}</h2>
           <ul className="mt-2">
             {teams.length === 0 && <li className="hint py-2">{S.settings.none}</li>}
-            {teams.map((t) => (
-              <li key={t.id} className="flex items-center justify-between border-b border-border py-2 text-sm last:border-0">
-                <span className="font-medium">{t.name}</span>
-                <span className="hint">{ws.people.filter((p) => p.teamIds.includes(t.id)).length} people</span>
-              </li>
-            ))}
+            {teams.map((t) => {
+              const members = ws.people.filter((p) => p.teamIds.includes(t.id));
+              const open = openTeamId === t.id;
+              return (
+                <li key={t.id} className="border-b border-border py-2 text-sm last:border-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-medium">{t.name}</span>
+                    <span className="flex items-center gap-3">
+                      <span className="hint">{S.settings.teamPeople(members.length)}</span>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          className="text-sm text-primary hover:underline"
+                          aria-expanded={open}
+                          onClick={() => setOpenTeamId(open ? null : t.id)}
+                        >
+                          {open ? S.settings.doneMembers : S.settings.manageMembers}
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                  {open && isAdmin && (
+                    <ul className="mt-2 space-y-1 rounded-card bg-bg p-2" aria-label={S.settings.membersOf(t.name)}>
+                      {ws.people.length === 0 && <li className="hint px-1 py-1">{S.settings.none}</li>}
+                      {ws.people.map((p) => {
+                        const checked = p.teamIds.includes(t.id);
+                        return (
+                          <li key={p.id}>
+                            <label className="flex items-center gap-3 rounded-card px-2 py-2 hover:bg-surface">
+                              <input
+                                type="checkbox"
+                                className="h-4 w-4"
+                                checked={checked}
+                                disabled={busy || !p.membershipId}
+                                onChange={(e) => setTeamMember(p, t, e.target.checked)}
+                              />
+                              <span className="flex-1">{p.name}</span>
+                              {!p.active && <span className="hint">{S.settings.inactive}</span>}
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
           </ul>
           {isAdmin && (
             <div className="mt-3 flex gap-2">
