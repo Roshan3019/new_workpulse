@@ -102,6 +102,7 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
             <button onClick={() => { setProfileOpen(false); signOut(); }} className="flex w-full items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg">{S.auth.signOut}</button>
             <Link href="/people" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg"><UserRound size={18} /> {S.nav.people}</Link>
             <Link href="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg"><span className="text-base leading-none">⚙</span> {S.nav.settings}</Link>
+            <Link href="/reminders" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg">{S.reminders.title}</Link>
           </div>
         </div>
       )}
