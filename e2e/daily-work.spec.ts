@@ -80,11 +80,13 @@ test.describe("assign → start → review → done", () => {
     await context.close();
   });
 
-  test("member cannot skip review from the task panel", async ({ browser }) => {
+  test("member has no move left once the task is in review", async ({ browser }) => {
     const context = await browser.newContext();
     const page = await signInPage(context, env.member);
-    const panel = await openTaskPanel(page, title);
-    await expect(panel.getByRole("button", { name: "Done" })).toBeDisabled();
+    await page.goto("/my-day");
+    const row = page.getByRole("listitem").filter({ hasText: title });
+    await expect(row.getByText("In review")).toBeVisible();
+    await expect(row.getByRole("button")).toHaveCount(0);
     await context.close();
   });
 
