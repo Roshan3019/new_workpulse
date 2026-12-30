@@ -1,4 +1,4 @@
-import type { Person, Task, Unavailability, WorkBlock } from "./types";
+import type { Person, Task, TaskStatus, Unavailability, WorkBlock } from "./types";
 import { fmtClockRange, istMidnightMs, STEP_MINUTES, weekdayOf, wallMinutesMs } from "./time";
 import { isBefore } from "date-fns";
 
@@ -230,4 +230,17 @@ export function isOverdue(task: Task, now = new Date()): boolean {
   if (task.status === "done") return false;
   if (!task.dueAt) return false;
   return isBefore(new Date(task.dueAt), now);
+}
+
+/**
+ * Review flow for members (mirrors guard_task_status in the database):
+ * start a pending task, send an in-progress task for review when it needs review,
+ * or finish an in-progress task that does not. Everything else is an admin move.
+ */
+export function memberCanMove(from: TaskStatus, to: TaskStatus, needsReview: boolean): boolean {
+  if (from === to) return true;
+  if (from === "pending" && to === "in_progress") return true;
+  if (from === "in_progress" && to === "in_review") return needsReview;
+  if (from === "in_progress" && to === "done") return !needsReview;
+  return false;
 }

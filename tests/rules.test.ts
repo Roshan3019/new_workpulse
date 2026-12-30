@@ -8,6 +8,7 @@ import {
   freeSpans,
   isFreeFor,
   isOverdue,
+  memberCanMove,
   minutesInDay,
   overlaps,
   rankPeople,
@@ -283,5 +284,22 @@ describe("conflict reasons", () => {
   });
   it("refuses a booking that runs past midnight", () => {
     expect(validateBooking(bookingSpan(MON, 1380, 1500), MON)).toMatch(/midnight/);
+  });
+});
+
+describe("member review flow", () => {
+  it("lets a member start, send for review, or finish, and nothing else", () => {
+    expect(memberCanMove("pending", "in_progress", false)).toBe(true);
+    expect(memberCanMove("in_progress", "in_review", true)).toBe(true);
+    expect(memberCanMove("in_progress", "done", false)).toBe(true);
+    // Review needed: finishing straight to done is an admin decision.
+    expect(memberCanMove("in_progress", "done", true)).toBe(false);
+    // No review needed: sending for review is not offered.
+    expect(memberCanMove("in_progress", "in_review", false)).toBe(false);
+    // Skipping, reopening, and approving are admin moves.
+    expect(memberCanMove("pending", "done", false)).toBe(false);
+    expect(memberCanMove("in_review", "done", true)).toBe(false);
+    expect(memberCanMove("done", "in_progress", false)).toBe(false);
+    expect(memberCanMove("in_progress", "pending", false)).toBe(false);
   });
 });

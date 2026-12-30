@@ -152,6 +152,15 @@ export const S = {
     dayNames: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], adminOnly: "Only studio admins can change these settings.",
     timezone: "Time zone: Asia/Kolkata", none: "None yet",
   },
+  notify: {
+    title: "Notifications", empty: "Nothing new yet.", markAllRead: "Mark all read",
+    bellLabel: (n: number) => (n === 0 ? "Notifications" : `Notifications, ${n} unread`),
+    loadFailed: "Could not load notifications.",
+  },
+  clash: {
+    warning: (n: number) => `Overlaps ${n} scheduled ${n === 1 ? "task" : "tasks"}. Move the work, then approve.`,
+    reschedule: "Reschedule", checking: "Checking for clashes…", failed: "Could not check for clashes.",
+  },
   flows: {
     setStatus: "Set status", statusUpdated: "Status updated.", moveToReview: "Send for review",
     approvals: "Leave and busy requests", approvalsEmpty: "No requests waiting for approval.",

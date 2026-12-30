@@ -36,6 +36,7 @@ const REALTIME_TABLES = [
   "task_comments",
   "task_links",
   "task_activity",
+  "notifications",
 ] as const;
 
 const DEBOUNCE_MS = 250;
