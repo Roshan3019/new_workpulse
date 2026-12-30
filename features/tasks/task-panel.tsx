@@ -10,7 +10,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
 import { formatTime } from "@/lib/time";
-import { isOverdue } from "@/lib/rules";
+import { isOverdue, memberCanMove } from "@/lib/rules";
 import { cn } from "@/lib/cn";
 import { ScheduleEditor } from "@/features/tasks/schedule-editor";
 
@@ -137,8 +137,9 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
                   key={st}
                   type="button"
                   aria-pressed={shownStatus === st}
+                  disabled={!isAdmin && !memberCanMove(task.status, st, task.needsReview)}
                   onClick={() => changeStatus(st)}
-                  className={cn("h-9 px-3 rounded-card border text-sm", shownStatus === st ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary hover:bg-bg")}
+                  className={cn("h-9 px-3 rounded-card border text-sm disabled:opacity-40 disabled:cursor-not-allowed", shownStatus === st ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary hover:bg-bg")}
                 >
                   {S.status[st]}
                 </button>

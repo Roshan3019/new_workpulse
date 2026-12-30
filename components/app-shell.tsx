@@ -8,6 +8,7 @@ import { S } from "@/lib/strings";
 import { Avatar } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { useWorkspaceContext } from "@/lib/data/workspace-context";
+import { NotificationsBell } from "@/features/notifications/notifications-bell";
 
 const navItems = [
   { href: "/today", label: S.nav.today, icon: CheckSquare },
@@ -68,10 +69,11 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
         <div className="px-3 pb-4">
           <div className="flex items-center gap-3 rounded-card px-3 py-2">
             <Avatar name={meName || "?"} color={meColor} size={32} />
-            <div className="leading-tight">
+            <div className="leading-tight min-w-0 flex-1">
               <div className="text-sm font-medium">{meName}</div>
               <button className="text-[13px] text-secondary underline" onClick={() => signOut()}>{S.auth.signOut}</button>
             </div>
+            <NotificationsBell placement="up" />
           </div>
         </div>
       </aside>
@@ -82,9 +84,12 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-card bg-primary text-white text-sm font-semibold">D</span>
           <span className="font-semibold">{S.appName}</span>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setProfileOpen((v) => !v)} aria-expanded={profileOpen} aria-label="Profile menu">
-          <Avatar name={meName || "?"} color={meColor} size={28} />
-        </Button>
+        <div className="flex items-center gap-1">
+          <NotificationsBell placement="down" />
+          <Button variant="ghost" size="sm" onClick={() => setProfileOpen((v) => !v)} aria-expanded={profileOpen} aria-label="Profile menu">
+            <Avatar name={meName || "?"} color={meColor} size={28} />
+          </Button>
+        </div>
       </header>
       {profileOpen && (
         <div className="md:hidden fixed inset-0 z-30" role="dialog" aria-modal="true" aria-label="Profile menu">
