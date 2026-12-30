@@ -99,7 +99,11 @@ test.describe("assign → start → review → done", () => {
     await page.keyboard.press("Escape");
     const panel = await openTaskPanel(page, title, /In review/);
     await panel.getByRole("button", { name: "Done" }).click();
-    await expect(panel.getByRole("button", { name: "Done" })).toHaveAttribute("aria-pressed", "true");
+    // Wait for the save to finish (the button shows the new state before the save completes).
+    await expect(panel.getByRole("alert")).toHaveCount(0, { timeout: 15_000 });
+    const { data, error } = await adminClient.from("tasks").select("status").eq("id", taskId).single();
+    expect(error?.message ?? null, "database read after owner marks done").toBeNull();
+    expect(data?.status, "task status in the database after owner marks done").toBe("done");
     await context.close();
   });
 
