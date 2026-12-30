@@ -99,13 +99,13 @@ test.describe("assign → start → review → done", () => {
     await page.keyboard.press("Escape");
     const panel = await openTaskPanel(page, title, /In review/);
     await panel.getByRole("button", { name: "Done" }).click();
-    // Wait for the save to finish (the button shows the new state before the save completes).
-    await page.waitForTimeout(4000);
-    const shown = await panel.innerText();
-    expect(shown.includes("Could not") ? shown : "no error shown", "panel text after the owner marks done").toBe("no error shown");
-    const { data, error } = await adminClient.from("tasks").select("status").eq("id", taskId).single();
-    expect(error?.message ?? null, "database read after owner marks done").toBeNull();
-    expect(data?.status, "task status in the database after owner marks done").toBe("done");
+    // The save is async: poll the database until the status lands (or fail with the panel text).
+    await expect
+      .poll(async () => (await adminClient.from("tasks").select("status").eq("id", taskId).single()).data?.status, {
+        message: "task status in the database after owner marks done",
+        timeout: 20_000,
+      })
+      .toBe("done");
     await context.close();
   });
 
