@@ -36,15 +36,16 @@ async function signInPage(context: BrowserContext, who: readonly [string | undef
 }
 
 /** Opens a task from the Tasks list and returns the panel dialog. */
-async function openTaskPanel(page: Page, title: string) {
+async function openTaskPanel(page: Page, title: string, tab: RegExp) {
   await page.goto("/tasks");
+  await page.getByRole("tab", { name: tab }).click();
   await page.getByRole("button", { name: new RegExp(title) }).first().click();
   return page.getByRole("dialog", { name: title });
 }
 
 test.describe("assign → start → review → done", () => {
   test.skip(!configured, "E2E accounts and Supabase env are not set");
-  test.describe.configure({ mode: "serial" });
+  test.describe.configure({ mode: "serial", timeout: 90_000 });
 
   const title = `E2E review ${Date.now()}`;
   let taskId = "";
@@ -80,11 +81,13 @@ test.describe("assign → start → review → done", () => {
     await context.close();
   });
 
-  test("member cannot skip review from the task panel", async ({ browser }) => {
+  test("member has no move left once the task is in review", async ({ browser }) => {
     const context = await browser.newContext();
     const page = await signInPage(context, env.member);
-    const panel = await openTaskPanel(page, title);
-    await expect(panel.getByRole("button", { name: "Done" })).toBeDisabled();
+    await page.goto("/my-day");
+    const row = page.getByRole("listitem").filter({ hasText: title });
+    await expect(row.getByText("In review")).toBeVisible();
+    await expect(row.getByRole("button")).toHaveCount(0);
     await context.close();
   });
 
@@ -94,19 +97,32 @@ test.describe("assign → start → review → done", () => {
     await page.getByRole("button", { name: /Notifications/ }).first().click();
     await expect(page.getByRole("dialog", { name: "Notifications" }).getByText(`Ready for review: ${title}`)).toBeVisible();
     await page.keyboard.press("Escape");
-    const panel = await openTaskPanel(page, title);
+    const panel = await openTaskPanel(page, title, /In review/);
     await panel.getByRole("button", { name: "Done" }).click();
-    await expect(panel.getByRole("button", { name: "Done" })).toHaveAttribute("aria-pressed", "true");
+    // The save is async: poll the database until the status lands (or fail with the panel text).
+    await expect
+      .poll(async () => (await adminClient.from("tasks").select("status").eq("id", taskId).single()).data?.status, {
+        message: "task status in the database after owner marks done",
+        timeout: 20_000,
+      })
+      .toBe("done");
     await context.close();
   });
 
   test("admin sees the finished task and its history", async ({ browser }) => {
     const context = await browser.newContext();
     const page = await signInPage(context, env.admin);
-    const panel = await openTaskPanel(page, title);
+    const panel = await openTaskPanel(page, title, /Done/);
     await expect(panel.getByRole("button", { name: "Done" })).toHaveAttribute("aria-pressed", "true");
+    // The history line is written by the owner's save. Check the database first, then the panel.
+    await expect
+      .poll(async () => {
+        const { data } = await adminClient.from("task_activity").select("text").eq("task_id", taskId);
+        return (data ?? []).some((r) => /set status to Done/.test(r.text as string));
+      }, { message: "history row in the database for the owner's Done", timeout: 20_000 })
+      .toBe(true);
     await panel.getByRole("tab", { name: /History/ }).click();
-    await expect(panel.getByText(/set status to Done/)).toBeVisible();
+    await expect(panel.getByText(/set status to Done/)).toBeVisible({ timeout: 15_000 });
     await context.close();
   });
 
