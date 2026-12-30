@@ -100,7 +100,9 @@ test.describe("assign → start → review → done", () => {
     const panel = await openTaskPanel(page, title, /In review/);
     await panel.getByRole("button", { name: "Done" }).click();
     // Wait for the save to finish (the button shows the new state before the save completes).
-    await expect(panel.getByRole("alert")).toHaveCount(0, { timeout: 15_000 });
+    await page.waitForTimeout(4000);
+    const shown = await panel.innerText();
+    expect(shown.includes("Could not") ? shown : "no error shown", "panel text after the owner marks done").toBe("no error shown");
     const { data, error } = await adminClient.from("tasks").select("status").eq("id", taskId).single();
     expect(error?.message ?? null, "database read after owner marks done").toBeNull();
     expect(data?.status, "task status in the database after owner marks done").toBe("done");
