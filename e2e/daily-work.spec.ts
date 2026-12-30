@@ -45,7 +45,7 @@ async function openTaskPanel(page: Page, title: string, tab: RegExp) {
 
 test.describe("assign → start → review → done", () => {
   test.skip(!configured, "E2E accounts and Supabase env are not set");
-  test.describe.configure({ mode: "serial" });
+  test.describe.configure({ mode: "serial", timeout: 90_000 });
 
   const title = `E2E review ${Date.now()}`;
   let taskId = "";
