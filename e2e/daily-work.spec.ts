@@ -114,8 +114,15 @@ test.describe("assign → start → review → done", () => {
     const page = await signInPage(context, env.admin);
     const panel = await openTaskPanel(page, title, /Done/);
     await expect(panel.getByRole("button", { name: "Done" })).toHaveAttribute("aria-pressed", "true");
+    // The history line is written by the owner's save. Check the database first, then the panel.
+    await expect
+      .poll(async () => {
+        const { data } = await adminClient.from("task_activity").select("text").eq("task_id", taskId);
+        return (data ?? []).some((r) => /set status to Done/.test(r.text as string));
+      }, { message: "history row in the database for the owner's Done", timeout: 20_000 })
+      .toBe(true);
     await panel.getByRole("tab", { name: /History/ }).click();
-    await expect(panel.getByText(/set status to Done/)).toBeVisible();
+    await expect(panel.getByText(/set status to Done/)).toBeVisible({ timeout: 15_000 });
     await context.close();
   });
 
