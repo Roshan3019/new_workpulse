@@ -5,6 +5,7 @@
 //
 // Secrets (Supabase project secrets, never in git):
 //   REMINDER_CRON_SECRET     shared with the cron job; required header x-reminder-secret
+//   REMINDER_SENDING         must be "true" to send anything (kill switch)
 //   RESEND_API_KEY           email provider key
 //   REMINDER_FROM            "DayBoard <reminders@your-domain>" (must be a verified sender)
 //   WHATSAPP_ENABLED         "true" turns the WhatsApp channel on; anything else keeps it off
@@ -47,6 +48,11 @@ Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
+
+  // Kill switch: nothing is sent until REMINDER_SENDING is "true". The queue still fills.
+  if (Deno.env.get("REMINDER_SENDING") !== "true") {
+    return Response.json({ paused: true, claimed: 0, sent: 0, failed: 0 });
+  }
 
   const whatsappOn = Deno.env.get("WHATSAPP_ENABLED") === "true";
   const channels = whatsappOn ? ["email", "whatsapp"] : ["email"];

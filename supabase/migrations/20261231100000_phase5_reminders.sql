@@ -244,14 +244,14 @@ begin
                    and ((e->>'s')::timestamptz <> v_block.starts_at or (e->>'e')::timestamptz <> v_block.ends_at)) then
         v_base := 'changed:' || p_task || ':' || v_block.person_id || ':' || extract(epoch from v_block.starts_at)::bigint
                   || ':' || extract(epoch from v_block.ends_at)::bigint;
-            perform public._enqueue_both(v_task.studio_id, v_block.person_id, 'schedule_changed', v_base,
+        perform public._enqueue_both(v_task.studio_id, v_block.person_id, 'schedule_changed', v_base,
           p_task, null,
           jsonb_build_object('task_title', v_task.title, 'starts_at', v_block.starts_at, 'ends_at', v_block.ends_at, 'tz', v_tz),
           v_deliver);
       end if;
     else
       v_base := 'assigned:' || p_task || ':' || v_block.person_id || ':' || extract(epoch from v_block.starts_at)::bigint;
-        perform public._enqueue_both(v_task.studio_id, v_block.person_id, 'assigned', v_base,
+      perform public._enqueue_both(v_task.studio_id, v_block.person_id, 'assigned', v_base,
         p_task, null,
         jsonb_build_object('task_title', v_task.title, 'starts_at', v_block.starts_at, 'ends_at', v_block.ends_at, 'tz', v_tz),
         v_deliver);
