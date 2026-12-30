@@ -36,8 +36,9 @@ async function signInPage(context: BrowserContext, who: readonly [string | undef
 }
 
 /** Opens a task from the Tasks list and returns the panel dialog. */
-async function openTaskPanel(page: Page, title: string) {
+async function openTaskPanel(page: Page, title: string, tab: RegExp) {
   await page.goto("/tasks");
+  await page.getByRole("tab", { name: tab }).click();
   await page.getByRole("button", { name: new RegExp(title) }).first().click();
   return page.getByRole("dialog", { name: title });
 }
@@ -96,7 +97,7 @@ test.describe("assign → start → review → done", () => {
     await page.getByRole("button", { name: /Notifications/ }).first().click();
     await expect(page.getByRole("dialog", { name: "Notifications" }).getByText(`Ready for review: ${title}`)).toBeVisible();
     await page.keyboard.press("Escape");
-    const panel = await openTaskPanel(page, title);
+    const panel = await openTaskPanel(page, title, /In review/);
     await panel.getByRole("button", { name: "Done" }).click();
     await expect(panel.getByRole("button", { name: "Done" })).toHaveAttribute("aria-pressed", "true");
     await context.close();
@@ -105,7 +106,7 @@ test.describe("assign → start → review → done", () => {
   test("admin sees the finished task and its history", async ({ browser }) => {
     const context = await browser.newContext();
     const page = await signInPage(context, env.admin);
-    const panel = await openTaskPanel(page, title);
+    const panel = await openTaskPanel(page, title, /Done/);
     await expect(panel.getByRole("button", { name: "Done" })).toHaveAttribute("aria-pressed", "true");
     await panel.getByRole("tab", { name: /History/ }).click();
     await expect(panel.getByText(/set status to Done/)).toBeVisible();
