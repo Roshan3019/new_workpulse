@@ -1,5 +1,5 @@
 import type { Person, Task, TaskStatus, Unavailability, WorkBlock } from "./types";
-import { fmtClockRange, istMidnightMs, STEP_MINUTES, weekdayOf, wallMinutesMs } from "./time";
+import { fmtClockRange, istMidnightMs, localDateKey, shiftDateKey, STEP_MINUTES, weekdayOf, wallMinutesMs } from "./time";
 import { isBefore } from "date-fns";
 
 /**
@@ -251,4 +251,67 @@ export function memberCanMove(from: TaskStatus, to: TaskStatus, needsReview: boo
  */
 export function schedulablePeople<T extends { active: boolean }>(people: T[]): T[] {
   return people.filter((p) => p.active);
+}
+
+/** One continuous free slot a person could take. Times are epoch ms; dateKey is the IST day. */
+export interface FoundSlot {
+  personId: string;
+  personName: string;
+  dateKey: string;
+  start: number;
+  end: number;
+}
+
+export interface FindSlotsInput {
+  people: Person[];
+  /** Only these people. Empty or missing means everyone who is schedulable. */
+  personIds?: string[];
+  /** IST dates that are holidays. */
+  holidayKeys: Set<string>;
+  /** Approved leave, busy time and bookings for one person on one IST date. */
+  busyFor: (personId: string, dateKey: string) => Busy[];
+  /** Search window [fromMs, untilMs). Callers pass "now" and the end of the due date, or +14 days. */
+  fromMs: number;
+  untilMs: number;
+  durationMs: number;
+  limit?: number;
+}
+
+/**
+ * Earliest continuous free slots of one length, across people and days. Pure.
+ * Uses the same free-time rules as the rest of the app: working days and hours, holidays,
+ * approved leave and busy time, and bookings. A slot never joins two free gaps.
+ * Starts sit on the 15-minute grid. The IST offset is +05:30, a multiple of 15 minutes,
+ * so the epoch grid matches IST wall time.
+ */
+export function findSlots(input: FindSlotsInput): FoundSlot[] {
+  const { durationMs, fromMs, untilMs } = input;
+  const limit = input.limit ?? 3;
+  if (durationMs <= 0 || durationMs % SLOT_MS !== 0 || untilMs <= fromMs || limit <= 0) return [];
+
+  const ids = input.personIds ?? [];
+  const people = schedulablePeople(input.people).filter((p) => ids.length === 0 || ids.includes(p.id));
+  if (people.length === 0) return [];
+
+  const searchFrom = Math.ceil(fromMs / SLOT_MS) * SLOT_MS;
+  const firstKey = localDateKey(new Date(fromMs).toISOString());
+  const lastKey = localDateKey(new Date(untilMs - 1).toISOString());
+  const found: FoundSlot[] = [];
+
+  let key = firstKey;
+  for (let guard = 0; key <= lastKey && guard < 400; guard++, key = shiftDateKey(key, 1)) {
+    const window = clipSpan({ start: searchFrom, end: untilMs }, dayBounds(key));
+    if (!window) continue;
+    for (const person of people) {
+      const free = freeSpans(person, key, input.holidayKeys.has(key), input.busyFor(person.id, key));
+      for (const piece of free) {
+        const part = clipSpan(piece, window);
+        if (!part || part.end - part.start < durationMs) continue;
+        found.push({ personId: person.id, personName: person.name, dateKey: key, start: part.start, end: part.start + durationMs });
+      }
+    }
+  }
+
+  found.sort((a, b) => a.start - b.start || a.personName.localeCompare(b.personName) || a.personId.localeCompare(b.personId));
+  return found.slice(0, limit);
 }
