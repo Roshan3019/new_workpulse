@@ -71,6 +71,8 @@ export const S = {
     client: "Client",
     all: "All",
     notScheduled: "Not scheduled",
+    noClient: "No client",
+    unassigned: "Unassigned",
     due: "Due",
     empty: "No tasks here. Assign a task to see it listed.",
     emptyOverdue: "Nothing overdue. Nice work.",

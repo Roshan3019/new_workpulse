@@ -1,8 +1,9 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { PageHeader } from "@/components/page-header";
-import { Badge, statusLabel } from "@/components/ui/badge";
+import { statusLabel } from "@/components/ui/badge";
 import { S } from "@/lib/strings";
 import { useWorkspace } from "@/lib/data/workspace-context";
 import { isOverdue, schedulablePeople } from "@/lib/rules";
@@ -12,34 +13,38 @@ import { TaskPanel } from "@/features/tasks/task-panel";
 import { cn } from "@/lib/cn";
 import type { Task, TaskStatus } from "@/lib/types";
 
-type Tab = "overdue" | TaskStatus;
+/** Status tabs. Overdue is not a tab: it is a section above the list, shown only when it has tasks. */
+const TABS: TaskStatus[] = ["pending", "in_progress", "in_review", "done"];
 
 export default function TasksPage() {
   const { people, tasks, clients } = useWorkspace();
   const [query, setQuery] = useState("");
   const [person, setPerson] = useState<string>("all");
   const [client, setClient] = useState<string>("all");
-  const [tab, setTab] = useState<Tab>("pending");
+  const [tab, setTab] = useState<TaskStatus>("pending");
   const [openTask, setOpenTask] = useState<Task | null>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const now = new Date();
-  const counts = useMemo(() => ({
-    overdue: tasks.filter((t) => isOverdue(t, now)).length,
-    pending: tasks.filter((t) => t.status === "pending").length,
-    in_progress: tasks.filter((t) => t.status === "in_progress").length,
-    in_review: tasks.filter((t) => t.status === "in_review").length,
-    done: tasks.filter((t) => t.status === "done").length,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [tasks]);
-
-  const list = tasks.filter((t) => {
-    if (tab === "overdue") return isOverdue(t, now);
-    if (t.status !== tab) return false;
+  const matches = (t: Task) => {
     if (person !== "all" && !t.assigneeIds.includes(person)) return false;
     if (client !== "all" && t.clientId !== client) return false;
     if (query && !`${t.title} ${clients.find((c) => c.id === t.clientId)?.name ?? ""}`.toLowerCase().includes(query.toLowerCase())) return false;
     return true;
-  });
+  };
+  // Overdue tasks are listed once, in the Overdue section; the status tabs show the rest.
+  const overdue = tasks.filter((t) => isOverdue(t, now) && matches(t));
+  const counts: Record<TaskStatus, number> = { pending: 0, in_progress: 0, in_review: 0, done: 0 };
+  for (const t of tasks) if (!isOverdue(t, now)) counts[t.status] += 1;
+  const list = tasks.filter((t) => t.status === tab && !isOverdue(t, now) && matches(t));
+
+  function onTabKey(e: React.KeyboardEvent, index: number) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const next = (index + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;
+    setTab(TABS[next]);
+    tabRefs.current[TABS[next]]?.focus();
+  }
 
   return (
     <AppShell role="admin" adminOnly>
@@ -59,44 +64,97 @@ export default function TasksPage() {
         </select>
       </div>
 
-      <div className="mt-4 flex gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label="Task status">
-        {(["overdue", "pending", "in_progress", "in_review", "done"] as Tab[]).map((t) => {
-          const label = t === "overdue" ? S.tasks.overdue : statusLabel(t);
+      {/* All four status tabs fit a 360px screen: equal columns, labels wrap if needed. */}
+      <div className="mt-4 grid grid-cols-4 border-b border-border" role="tablist" aria-label={S.tasks.title}>
+        {TABS.map((t, i) => {
           const active = tab === t;
           return (
-            <button key={t} role="tab" aria-selected={active} onClick={() => setTab(t)} className={cn("px-4 h-11 text-sm font-medium whitespace-nowrap border-b-2 -mb-px", active ? "border-primary text-primary" : "border-transparent text-secondary hover:text-ink")}>
-              {label} <span className="ml-1 text-[13px] text-secondary tabular-nums">{counts[t]}</span>
+            <button
+              key={t}
+              ref={(el) => { tabRefs.current[t] = el; }}
+              role="tab"
+              id={`tab-${t}`}
+              aria-selected={active}
+              aria-controls="task-list"
+              tabIndex={active ? 0 : -1}
+              onClick={() => setTab(t)}
+              onKeyDown={(e) => onTabKey(e, i)}
+              className={cn(
+                "flex min-h-[44px] flex-col items-center justify-center gap-0.5 border-b-2 px-1 py-2 text-center text-[13px] font-medium leading-tight transition-colors duration-150 md:flex-row md:gap-2 md:px-4 md:text-sm",
+                active ? "border-primary text-primary" : "border-transparent text-secondary hover:text-ink",
+              )}
+            >
+              <span>{statusLabel(t)}</span>
+              <span className="tabular-nums">{counts[t]}</span>
             </button>
           );
         })}
       </div>
 
-      <ul className="mt-3 space-y-2">
-        {list.length === 0 && <li className="card px-4 py-8 text-center text-secondary text-sm">{tab === "overdue" ? S.tasks.emptyOverdue : S.tasks.empty}</li>}
-        {list.map((t) => {
-          const clientObj = clients.find((c) => c.id === t.clientId);
-          const assignees = people.filter((p) => t.assigneeIds.includes(p.id));
-          return (
-            <li key={t.id}>
-              <button onClick={() => setOpenTask(t)} className="w-full text-left card px-4 py-3 hover:border-primary/40 focus-visible:border-primary">
-                <div className="flex items-center gap-3">
-                  {clientObj && <span className="h-8 w-1 rounded-full shrink-0" style={{ background: clientObj.color }} aria-hidden />}
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium truncate">{t.title}</div>
-                    <div className="hint truncate">
-                      {clientObj?.name ?? "No client"} · {assignees.map((a) => a.name).join(", ") || "Unassigned"}
-                      {t.dueAt ? ` · ${S.tasks.due} ${formatTime(t.dueAt)}` : ` · ${S.tasks.notScheduled}`}
-                    </div>
-                  </div>
-                  <Badge status={isOverdue(t, now) ? "overdue" : t.status} label={statusLabel(isOverdue(t, now) ? "overdue" : t.status)} />
-                </div>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {overdue.length > 0 && (
+        <section className="mt-4" aria-labelledby="overdue-heading">
+          <h2 id="overdue-heading" className="text-sm font-semibold text-overdue-fg">
+            {S.tasks.overdue} <span className="tabular-nums">{overdue.length}</span>
+          </h2>
+          <TaskRows tasks={overdue} clients={clients} people={people} now={now} onOpen={setOpenTask} className="mt-2" />
+        </section>
+      )}
+
+      <div id="task-list" role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-4">
+        {list.length === 0 ? (
+          <p className="card px-4 py-8 text-center text-sm text-secondary">{S.tasks.empty}</p>
+        ) : (
+          <TaskRows tasks={list} clients={clients} people={people} now={now} onOpen={setOpenTask} />
+        )}
+      </div>
 
       {openTask && <TaskPanel task={openTask} onClose={() => setOpenTask(null)} />}
     </AppShell>
+  );
+}
+
+/** Simple rows on one hairline-separated panel. The tab already says the status, so rows carry no status badge. */
+function TaskRows({
+  tasks,
+  clients,
+  people,
+  now,
+  onOpen,
+  className,
+}: {
+  tasks: Task[];
+  clients: { id: string; name: string; color: string }[];
+  people: { id: string; name: string }[];
+  now: Date;
+  onOpen: (t: Task) => void;
+  className?: string;
+}) {
+  return (
+    <ul className={cn("card divide-y divide-border overflow-hidden", className)}>
+      {tasks.map((t) => {
+        const clientObj = clients.find((c) => c.id === t.clientId);
+        const assignees = people.filter((p) => t.assigneeIds.includes(p.id));
+        const when = t.dueAt ? `${S.tasks.due} ${formatTime(t.dueAt)}` : S.tasks.notScheduled;
+        return (
+          <li key={t.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(t)}
+              className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-bg"
+              aria-label={`${t.title}, ${clientObj?.name ?? S.tasks.noClient}, ${assignees.map((a) => a.name).join(", ") || S.tasks.unassigned}, ${when}${isOverdue(t, now) ? `, ${S.tasks.overdue}` : ""}`}
+            >
+              {clientObj && <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: clientObj.color }} aria-hidden="true" />}
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-medium">{t.title}</div>
+                <div className="hint truncate">
+                  {clientObj?.name ?? S.tasks.noClient} · {assignees.map((a) => a.name).join(", ") || S.tasks.unassigned} · {when}
+                </div>
+              </div>
+              <ChevronRight size={18} className="shrink-0 text-secondary" aria-hidden="true" />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

@@ -36,7 +36,20 @@ export default function MyDayPage() {
 
   const day = buildDay(me, dateKey, workBlocks, unavailability, tasks, holidays);
   const current = currentBlock(day, now);
-  const next = day.blocks.filter((b) => b.startMin >= nowMin && b !== current).sort((a, b) => a.startMin - b.startMin);
+  // The hero is what matters right now: the current block, or the next one if nothing is running.
+  const upcoming = day.blocks.filter((b) => b.startMin >= nowMin && b !== current).sort((a, b) => a.startMin - b.startMin);
+  const hero = current ?? upcoming[0] ?? null;
+  const rest = current ? upcoming : upcoming.slice(1);
+  const heroTask = hero?.task;
+  const heroClient = heroTask ? clients.find((c) => c.id === heroTask.clientId)?.name : undefined;
+  // One primary action for the hero task only.
+  const heroAction: { to: TaskStatus; label: string; icon: React.ReactNode } | null =
+    heroTask?.status === "pending" ? { to: "in_progress", label: S.myDay.start, icon: <Play size={18} /> } :
+    heroTask?.status === "in_progress"
+      ? heroTask.needsReview
+        ? { to: "in_review", label: S.myDay.sendReview, icon: <Send size={18} /> }
+        : { to: "done", label: S.myDay.done, icon: <Check size={18} /> }
+      : null;
   const myTasks = tasks.filter((t) => t.assigneeIds.includes(me.id) && t.status !== "done");
   const myRequests = unavailability
     .filter((u) => u.personId === me.id)
@@ -126,40 +139,38 @@ export default function MyDayPage() {
         </section>
       )}
 
-      <section className="mt-4 card p-5" aria-label={S.myDay.current}>
-        {current ? (
+      {/* Hero: the current or next task, large, with one primary action. */}
+      <section className="mt-4 card p-5 md:p-6" aria-label={current ? S.myDay.current : S.myDay.nextUp}>
+        {hero ? (
           <div>
-            <Badge status="in_progress" label={S.myDay.current} />
-            <h2 className="mt-2 text-2xl">{current.task?.title ?? "Work"}</h2>
-            <div className="mt-1 hint">{current.task ? clients.find((c) => c.id === current.task!.clientId)?.name ?? "" : ""} · {fmtWallRange(current.startMin, current.endMin)}</div>
-            {current.task && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {current.task.status !== "in_progress" && (
-                  <Button size="sm" disabled={busyTask === current.task.id} onClick={() => move(current.task!, "in_progress")}><Play size={16} /> {S.myDay.start}</Button>
-                )}
-                {current.task.needsReview ? (
-                  <Button size="sm" variant="secondary" disabled={busyTask === current.task.id} onClick={() => move(current.task!, "in_review")}><Send size={16} /> {S.myDay.sendReview}</Button>
-                ) : (
-                  <Button size="sm" variant="secondary" disabled={busyTask === current.task.id} onClick={() => move(current.task!, "done")}><Check size={16} /> {S.myDay.done}</Button>
-                )}
+            <p className="text-sm font-medium text-secondary">{current ? S.myDay.current : S.myDay.nextUp}</p>
+            <h2 className="mt-1 text-2xl font-semibold leading-tight md:text-3xl">{hero.label}</h2>
+            <p className="mt-2 hint">
+              {heroClient ? `${heroClient} · ` : ""}{fmtWallRange(hero.startMin, hero.endMin)}
+            </p>
+            {heroTask && heroAction && (
+              <div className="mt-5">
+                <Button size="lg" disabled={busyTask === heroTask.id} onClick={() => move(heroTask, heroAction.to)}>
+                  {heroAction.icon} {heroAction.label}
+                </Button>
               </div>
             )}
           </div>
         ) : (
           <div>
-            <Badge status="free" label={S.today.free} />
+            <p className="text-sm font-medium text-secondary">{S.today.free}</p>
             <p className="mt-2 text-secondary">{S.myDay.empty}</p>
           </div>
         )}
       </section>
 
-      {next.length > 0 && (
+      {rest.length > 0 && (
         <section className="mt-4">
-          <h2 className="font-semibold mb-2">{S.myDay.nextUp}</h2>
-          <ul className="space-y-2">
-            {next.map((b, i) => (
-              <li key={i} className="card px-4 py-3 flex items-center gap-3">
-                <span className="w-24 shrink-0 text-[13px] text-secondary tabular-nums">{fmtWallRange(b.startMin, b.endMin)}</span>
+          <h2 className="mb-2 font-semibold">{S.myDay.nextUp}</h2>
+          <ul className="card divide-y divide-border overflow-hidden">
+            {rest.map((b, i) => (
+              <li key={i} className="flex min-h-[48px] items-center gap-3 px-4 py-3">
+                <span className="w-28 shrink-0 text-[13px] text-secondary tabular-nums">{fmtWallRange(b.startMin, b.endMin)}</span>
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{b.label}</span>
                 {b.task && <Badge status={b.task.status} label={S.status[b.task.status]} />}
               </li>

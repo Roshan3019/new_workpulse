@@ -58,7 +58,7 @@ function AssignPanelBody() {
   return createPortal(
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={S.assign.title}>
       <div className="absolute inset-0 bg-black/30" onClick={close} />
-      <div className="absolute inset-x-0 bottom-0 top-16 md:inset-y-0 md:left-auto md:right-0 md:w-[480px] bg-surface md:border-l border-t md:border-t-0 border-border md:rounded-none rounded-t-2xl shadow-lg flex flex-col">
+      <div className="absolute inset-0 md:inset-y-0 md:left-auto md:right-0 md:w-[480px] bg-surface md:border-l border-border shadow-lg flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <header className="flex items-center justify-between px-5 h-14 border-b border-border">
           <div className="font-semibold">{S.assign.title}</div>
           <button onClick={close} className="touch-target inline-flex items-center justify-center rounded-card text-secondary hover:bg-bg" aria-label={S.taskPanel.close}><X size={20} /></button>
