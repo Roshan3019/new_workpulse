@@ -9,6 +9,7 @@ import { useWorkspace } from "@/lib/data/workspace-context";
 import { buildDay } from "@/features/schedule/day";
 import { personStatus } from "@/features/today/status";
 import { PersonRow, TodayListHeader } from "@/features/today/person-row";
+import { InsightCharts } from "@/features/today/insight-charts";
 import { axisRangeForDays } from "@/features/calendar/gantt-layout";
 import { isOverdue, schedulablePeople } from "@/lib/rules";
 import { minutesSinceMidnight, todayKey, nowISO } from "@/lib/time";
@@ -140,6 +141,11 @@ export default function TodayPage() {
         {active.length > 0 && visible.length > 0 && (
           <p className="mt-2 hidden text-xs text-secondary md:block">{S.today.timelineHint}</p>
         )}
+      </div>
+
+      {/* Charts sit below the people so the list stays above the fold. */}
+      <div className="mt-8">
+        <InsightCharts days={rows.map((r) => r.day)} axis={axis} nowMin={nowMin} tasks={tasks} now={now} />
       </div>
     </AppShell>
   );
