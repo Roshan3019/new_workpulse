@@ -13,8 +13,8 @@ describe("buildDay", () => {
 
   it("only includes blocks scheduled on that date", () => {
     const rohan = people[0]; // works Mon–Sat 10:00–19:00 (540 min)
-    const onDay: WorkBlock = { id: "wb-x", taskId: "t-8", personId: rohan.id, startsAt: wallToISO("2026-12-28", "11:00"), endsAt: wallToISO("2026-12-28", "14:00") };
-    const otherDay: WorkBlock = { id: "wb-y", taskId: "t-8", personId: rohan.id, startsAt: wallToISO("2026-12-29", "11:00"), endsAt: wallToISO("2026-12-29", "14:00") };
+    const onDay: WorkBlock = { id: "wb-x", taskId: "t-8", personId: rohan.id, startsAt: wallToISO("2026-12-28", "11:00"), endsAt: wallToISO("2026-12-28", "14:00"), isHold: false, holdLabel: null };
+    const otherDay: WorkBlock = { id: "wb-y", taskId: "t-8", personId: rohan.id, startsAt: wallToISO("2026-12-29", "11:00"), endsAt: wallToISO("2026-12-29", "14:00"), isHold: false, holdLabel: null };
     const day = buildDay(rohan, "2026-12-28", [onDay, otherDay], [], tasks, []);
     expect(day.isWorkingDay).toBe(true);
     expect(day.blocks).toHaveLength(1);

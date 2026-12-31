@@ -59,18 +59,18 @@ export const tasks: Task[] = [
 ];
 
 export const workBlocks: WorkBlock[] = [
-  { id: "wb-1", taskId: "t-1", personId: "p-aisha", startsAt: iso(at(today, "10:00")), endsAt: iso(at(today, "12:30")) },
-  { id: "wb-2", taskId: "t-1", personId: "p-dev", startsAt: iso(at(today, "13:00")), endsAt: iso(at(today, "16:00")) },
-  { id: "wb-3", taskId: "t-2", personId: "p-sara", startsAt: iso(at(today, "11:00")), endsAt: iso(at(today, "14:00")) },
-  { id: "wb-4", taskId: "t-9", personId: "p-mira", startsAt: iso(at(today, "10:00")), endsAt: iso(at(today, "13:00")) },
-  { id: "wb-5", taskId: "t-3", personId: "p-arjun", startsAt: iso(at(dayOffset(1), "09:00")), endsAt: iso(at(dayOffset(1), "13:00")) },
-  { id: "wb-6", taskId: "t-3", personId: "p-vikram", startsAt: iso(at(dayOffset(1), "12:00")), endsAt: iso(at(dayOffset(1), "17:00")) },
-  { id: "wb-7", taskId: "t-4", personId: "p-mira", startsAt: iso(at(dayOffset(1), "14:00")), endsAt: iso(at(dayOffset(1), "17:00")) },
-  { id: "wb-8", taskId: "t-10", personId: "p-vikram", startsAt: iso(at(dayOffset(1), "18:00")), endsAt: iso(at(dayOffset(1), "21:00")) },
-  { id: "wb-9", taskId: "t-9", personId: "p-mira", startsAt: iso(at(dayOffset(2), "10:00")), endsAt: iso(at(dayOffset(2), "15:00")) },
-  { id: "wb-10", taskId: "t-5", personId: "p-dev", startsAt: iso(at(dayOffset(2), "10:00")), endsAt: iso(at(dayOffset(2), "12:00")) },
-  { id: "wb-11", taskId: "t-8", personId: "p-rohan", startsAt: iso(at(dayOffset(3), "11:00")), endsAt: iso(at(dayOffset(3), "14:00")) },
-  { id: "wb-12", taskId: "t-6", personId: "p-mira", startsAt: iso(at(dayOffset(-1), "11:00")), endsAt: iso(at(dayOffset(-1), "16:00")) },
+  { id: "wb-1", taskId: "t-1", personId: "p-aisha", startsAt: iso(at(today, "10:00")), endsAt: iso(at(today, "12:30")) , isHold: false, holdLabel: null },
+  { id: "wb-2", taskId: "t-1", personId: "p-dev", startsAt: iso(at(today, "13:00")), endsAt: iso(at(today, "16:00")) , isHold: false, holdLabel: null },
+  { id: "wb-3", taskId: "t-2", personId: "p-sara", startsAt: iso(at(today, "11:00")), endsAt: iso(at(today, "14:00")) , isHold: false, holdLabel: null },
+  { id: "wb-4", taskId: "t-9", personId: "p-mira", startsAt: iso(at(today, "10:00")), endsAt: iso(at(today, "13:00")) , isHold: false, holdLabel: null },
+  { id: "wb-5", taskId: "t-3", personId: "p-arjun", startsAt: iso(at(dayOffset(1), "09:00")), endsAt: iso(at(dayOffset(1), "13:00")) , isHold: false, holdLabel: null },
+  { id: "wb-6", taskId: "t-3", personId: "p-vikram", startsAt: iso(at(dayOffset(1), "12:00")), endsAt: iso(at(dayOffset(1), "17:00")) , isHold: false, holdLabel: null },
+  { id: "wb-7", taskId: "t-4", personId: "p-mira", startsAt: iso(at(dayOffset(1), "14:00")), endsAt: iso(at(dayOffset(1), "17:00")) , isHold: false, holdLabel: null },
+  { id: "wb-8", taskId: "t-10", personId: "p-vikram", startsAt: iso(at(dayOffset(1), "18:00")), endsAt: iso(at(dayOffset(1), "21:00")) , isHold: false, holdLabel: null },
+  { id: "wb-9", taskId: "t-9", personId: "p-mira", startsAt: iso(at(dayOffset(2), "10:00")), endsAt: iso(at(dayOffset(2), "15:00")) , isHold: false, holdLabel: null },
+  { id: "wb-10", taskId: "t-5", personId: "p-dev", startsAt: iso(at(dayOffset(2), "10:00")), endsAt: iso(at(dayOffset(2), "12:00")) , isHold: false, holdLabel: null },
+  { id: "wb-11", taskId: "t-8", personId: "p-rohan", startsAt: iso(at(dayOffset(3), "11:00")), endsAt: iso(at(dayOffset(3), "14:00")) , isHold: false, holdLabel: null },
+  { id: "wb-12", taskId: "t-6", personId: "p-mira", startsAt: iso(at(dayOffset(-1), "11:00")), endsAt: iso(at(dayOffset(-1), "16:00")) , isHold: false, holdLabel: null },
 ];
 
 export const unavailability: Unavailability[] = [

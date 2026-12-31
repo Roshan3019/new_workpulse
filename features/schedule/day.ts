@@ -4,6 +4,7 @@ import {
   clipSpan,
   dayBounds,
   freeSpans,
+  holdsFor,
   isWorkingDay,
   minutesInDay,
   type Busy,
@@ -11,11 +12,13 @@ import {
 import { minutesSinceMidnight, todayKey } from "@/lib/time";
 
 export interface TimelineItem {
-  kind: "block" | "free" | "leave" | "busy";
+  kind: "block" | "free" | "leave" | "busy" | "hold";
   /** Minutes from the IST midnight of the day, clipped to 0..1440. */
   startMin: number;
   endMin: number;
   task?: Task;
+  /** For a hold: the hold's work block id, so the admin can confirm or release it. */
+  holdId?: string;
   label: string;
 }
 
@@ -26,6 +29,8 @@ export interface PersonDay {
   isWorkingDay: boolean;
   items: TimelineItem[];
   blocks: TimelineItem[];
+  /** Holds (pencil-ins). Dashed on Today and Calendar; not busy and not in Free time. */
+  holds: TimelineItem[];
   free: TimelineItem[];
   leaveToday: boolean;
 }
@@ -63,6 +68,18 @@ export function buildDay(
     endMin: minutesInDay(s.end, dateKey),
     label: "Free",
   }));
+  const holds: TimelineItem[] = [];
+  for (const h of holdsFor(person.id, dateKey, blocks)) {
+    const clipped = clipSpan(h.span, dayBounds(dateKey));
+    if (!clipped) continue;
+    holds.push({
+      kind: "hold",
+      startMin: minutesInDay(clipped.start, dateKey),
+      endMin: minutesInDay(clipped.end, dateKey),
+      holdId: h.id,
+      label: h.label,
+    });
+  }
   return {
     person,
     dateKey,
@@ -70,6 +87,7 @@ export function buildDay(
     isWorkingDay: isWorkingDay(person, dateKey, isHoliday),
     items: [...all].sort((a, b) => a.startMin - b.startMin),
     blocks: blockItems.sort((a, b) => a.startMin - b.startMin),
+    holds: holds.sort((a, b) => a.startMin - b.startMin),
     free,
     leaveToday: leaveItems.length > 0,
   };

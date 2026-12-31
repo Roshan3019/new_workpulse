@@ -6,8 +6,8 @@ import { useAssign, type AssignState } from "./assign-store";
 import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
 import { useWorkspace, useWorkspaceContext } from "@/lib/data/workspace-context";
-import { createTaskFromAssign } from "@/lib/data/mutations";
-import { bookingSpan, busyFor, dayBounds, DAY_MS, findSlots, minutesInDay, rankPeople, scheduleProblem, schedulablePeople, toHHMM, validateBooking, type ConflictKind, type FoundSlot, type Span } from "@/lib/rules";
+import { createHold, createTaskFromAssign } from "@/lib/data/mutations";
+import { bookingSpan, busyFor, dayBounds, DAY_MS, findSlots, holdsFor, minutesInDay, rankPeople, scheduleProblem, schedulablePeople, toHHMM, validateBooking, type ConflictKind, type FoundSlot, type Span } from "@/lib/rules";
 import { endAfter, fmtClockRange, fmtWallRange, hhmmToMin, istMidnightMs, TZ, todayKey } from "@/lib/time";
 import type { Holiday, Person, Task, Unavailability, WorkBlock } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -28,6 +28,24 @@ function AssignPanelBody() {
   const problem = assignProblem(state, ws);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // Admin: keep the time as a hold instead of a booking. Holds take one person and any title.
+  async function pencilIn() {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await createHold(
+        { supabase: ws.supabase, studioId: ws.studioId, userId: ws.me.userId },
+        { personId: state.personIds[0], dateKey: state.date, start: state.start, end: state.end, label: state.title }
+      );
+      await ws.refresh();
+      close();
+      reset();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : S.holds.gone);
+    } finally {
+      setSaving(false);
+    }
+  }
   async function create() {
     setSaving(true);
     setSaveError(null);
@@ -80,9 +98,16 @@ function AssignPanelBody() {
               {S.assign.next} <ChevronRight size={16} />
             </Button>
           ) : (
-            <Button size="sm" onClick={create} disabled={saving || !state.title.trim() || problem !== null}>
-              <Check size={16} /> {S.assign.create}
-            </Button>
+            <div className="flex items-center gap-2">
+              {ws.isAdmin && state.personIds.length === 1 && (
+                <Button variant="secondary" size="sm" onClick={pencilIn} disabled={saving || !state.title.trim()} title={S.holds.pencilInHelp}>
+                  {S.holds.pencilIn}
+                </Button>
+              )}
+              <Button size="sm" onClick={create} disabled={saving || !state.title.trim() || problem !== null}>
+                <Check size={16} /> {S.assign.create}
+              </Button>
+            </div>
           )}
         </footer>
       </div>
@@ -264,6 +289,7 @@ function FindTime({ durationMin }: { durationMin: number }) {
         if (!hit) { hit = busyFor(pid, dateKey, workBlocks, unavailability, tasks); busyCache.set(key, hit); }
         return hit;
       },
+      holdsFor: (pid, dateKey) => holdsFor(pid, dateKey, workBlocks),
       fromMs,
       untilMs,
       durationMs: durationMin * 60_000,
@@ -313,6 +339,7 @@ function FindTime({ durationMin }: { durationMin: number }) {
                     className="w-full min-h-[44px] text-left rounded-card border border-border bg-surface px-4 py-2 text-sm transition-colors duration-150 hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {label}
+                    {slot.overHold && <span className="mt-0.5 block text-[13px] text-secondary">{S.holds.overHold(slot.overHold)}</span>}
                   </button>
                 </li>
               );

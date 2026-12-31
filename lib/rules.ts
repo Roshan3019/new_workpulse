@@ -117,11 +117,32 @@ export function busyFor(
   }
   for (const b of blocks) {
     if (b.personId !== personId) continue;
+    // Holds are tentative: they never block a booking or Free now (see holdsFor).
+    if (b.isHold) continue;
     if (exceptTaskId && b.taskId === exceptTaskId) continue;
     const span = spanOf(b.startsAt, b.endsAt);
     if (!overlaps(span, day)) continue;
-    const t = tasks.find((x) => x.id === b.taskId);
-    out.push({ span, kind: "block", label: t ? t.title : "Work", taskId: b.taskId });
+    const t = b.taskId ? tasks.find((x) => x.id === b.taskId) : undefined;
+    out.push({ span, kind: "block", label: t ? t.title : "Work", taskId: b.taskId ?? undefined });
+  }
+  return out;
+}
+
+export interface HoldSpan {
+  id: string;
+  span: Span;
+  label: string;
+}
+
+/** Holds (pencil-ins) for one person on one IST date. Shown on Today and Calendar; never busy. */
+export function holdsFor(personId: string, dateKey: string, blocks: WorkBlock[]): HoldSpan[] {
+  const day = dayBounds(dateKey);
+  const out: HoldSpan[] = [];
+  for (const b of blocks) {
+    if (!b.isHold || b.personId !== personId) continue;
+    const span = spanOf(b.startsAt, b.endsAt);
+    if (!overlaps(span, day)) continue;
+    out.push({ id: b.id, span, label: b.holdLabel ?? "Hold" });
   }
   return out;
 }
@@ -260,6 +281,8 @@ export interface FoundSlot {
   dateKey: string;
   start: number;
   end: number;
+  /** The label of a hold this slot overlaps. Holds never block a slot; the panel shows a note. */
+  overHold?: string;
 }
 
 export interface FindSlotsInput {
@@ -270,6 +293,8 @@ export interface FindSlotsInput {
   holidayKeys: Set<string>;
   /** Approved leave, busy time and bookings for one person on one IST date. */
   busyFor: (personId: string, dateKey: string) => Busy[];
+  /** Holds for one person on one IST date. Optional: when given, slots over a hold are marked. */
+  holdsFor?: (personId: string, dateKey: string) => HoldSpan[];
   /** Search window [fromMs, untilMs). Callers pass "now" and the end of the due date, or +14 days. */
   fromMs: number;
   untilMs: number;
@@ -307,7 +332,9 @@ export function findSlots(input: FindSlotsInput): FoundSlot[] {
       for (const piece of free) {
         const part = clipSpan(piece, window);
         if (!part || part.end - part.start < durationMs) continue;
-        found.push({ personId: person.id, personName: person.name, dateKey: key, start: part.start, end: part.start + durationMs });
+        const slot = { start: part.start, end: part.start + durationMs };
+        const hold = input.holdsFor?.(person.id, key).find((h) => overlaps(h.span, slot));
+        found.push({ personId: person.id, personName: person.name, dateKey: key, ...slot, overHold: hold?.label });
       }
     }
   }

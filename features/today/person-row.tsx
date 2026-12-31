@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, useState } from "react";
+import { HoldDialog, type HoldTarget } from "@/features/holds/hold-dialog";
 import type { Task } from "@/lib/types";
 import type { PersonDay } from "@/features/schedule/day";
 import { Avatar } from "@/components/ui/avatar";
@@ -28,8 +29,9 @@ export interface PersonRowProps {
  * then one timeline on the shared time axis. Task boxes show their own time range.
  */
 export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: PersonRowProps) {
-  const { clients } = useWorkspace();
+  const { clients, isAdmin } = useWorkspace();
   const [openTask, setOpenTask] = useState<Task | null>(null);
+  const [openHold, setOpenHold] = useState<HoldTarget | null>(null);
   const { open } = useAssign();
   const { person } = day;
   const nowDate = new Date();
@@ -137,17 +139,19 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
           );
         })}
 
-        {/* Task bars: name and time range, as on the calendar */}
-        {day.blocks.map((b, i) => {
+        {/* Task bars: name and time range, as on the calendar. Holds are dashed; admins can open them. */}
+        {[...day.blocks.map((item) => ({ item, hold: false })), ...day.holds.map((item) => ({ item, hold: true }))].map(({ item: b, hold }, i) => {
           const range = clippedRange(b.startMin, b.endMin, axis);
           if (!range) return null;
           const clientObj = b.task ? clients.find((c) => c.id === b.task!.clientId) : undefined;
           const overdue = b.task ? isOverdue(b.task, nowDate) : false;
           const timeLabel = fmtWallRange(b.startMin, b.endMin);
-          const label = `${b.label}, ${timeLabel}`;
+          const label = hold ? S.holds.barAria(b.label, timeLabel) : `${b.label}, ${timeLabel}`;
           const wide = widthPct(range, axis) >= 20;
           const className = cn(
-            "absolute inset-y-1 flex items-center gap-1.5 overflow-hidden rounded border border-primary/25 bg-primary-soft px-2 text-ink",
+            hold
+              ? "absolute inset-y-1 flex items-center gap-1.5 overflow-hidden rounded border border-dashed border-primary bg-transparent px-2 text-primary"
+              : "absolute inset-y-1 flex items-center gap-1.5 overflow-hidden rounded border border-primary/25 bg-primary-soft px-2 text-ink",
             overdue && "ring-1 ring-inset ring-overdue-fg/60",
           );
           const style = {
@@ -175,8 +179,17 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
               {timeLabel}
             </span>
           );
-          const box = b.task ? (
-            <button key={`block-${i}`} type="button" onClick={() => setOpenTask(b.task!)} aria-label={label} title={label} className={cn(className, "transition-colors duration-150 hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary")} style={style}>
+          const openable = b.task ? true : hold && isAdmin;
+          const box = openable ? (
+            <button
+              key={`block-${i}`}
+              type="button"
+              onClick={() => (b.task ? setOpenTask(b.task) : setOpenHold({ holdId: b.holdId!, label: b.label, personName: person.name, startMin: b.startMin, endMin: b.endMin }))}
+              aria-label={label}
+              title={label}
+              className={cn(className, "transition-colors duration-150 hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary")}
+              style={style}
+            >
               {inner}
             </button>
           ) : (
@@ -195,6 +208,7 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
       </div>
 
       {openTask && <TaskPanel task={openTask} onClose={() => setOpenTask(null)} />}
+      <HoldDialog target={openHold} onClose={() => setOpenHold(null)} />
     </li>
   );
 }

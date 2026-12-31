@@ -33,7 +33,10 @@ export interface TaskRow {
   due_at: string | null; assignee_ids: string[]; team_id: string | null;
   created_by: string; updated_at: string;
 }
-export interface WorkBlockRow { id: string; task_id: string; person_id: string; starts_at: string; ends_at: string; }
+export interface WorkBlockRow {
+  id: string; task_id: string | null; person_id: string; starts_at: string; ends_at: string;
+  is_hold: boolean; hold_label: string | null;
+}
 export interface UnavailabilityRow {
   id: string; person_id: string; kind: "leave" | "busy";
   starts_at: string; ends_at: string; approval: Unavailability["approval"]; note: string | null;
@@ -106,7 +109,10 @@ export function mapTasks(rows: TaskRow[]): Task[] {
 }
 
 export const mapWorkBlocks = (rows: WorkBlockRow[]): WorkBlock[] =>
-  rows.map((r) => ({ id: r.id, taskId: r.task_id, personId: r.person_id, startsAt: r.starts_at, endsAt: r.ends_at }));
+  rows.map((r) => ({
+  id: r.id, taskId: r.task_id, personId: r.person_id, startsAt: r.starts_at, endsAt: r.ends_at,
+  isHold: r.is_hold, holdLabel: r.hold_label,
+}));
 
 export const mapUnavailability = (rows: UnavailabilityRow[]): Unavailability[] =>
   rows.map((r) => ({

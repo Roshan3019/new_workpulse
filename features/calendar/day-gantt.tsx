@@ -1,8 +1,9 @@
 "use client";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Task } from "@/lib/types";
 import type { PersonDay, TimelineItem } from "@/features/schedule/day";
 import { Avatar } from "@/components/ui/avatar";
+import { HoldDialog, type HoldTarget } from "@/features/holds/hold-dialog";
 import { S } from "@/lib/strings";
 import { useWorkspace } from "@/lib/data/workspace-context";
 import { fmtWall, fmtWallRange, hhmmToMin, minutesSinceMidnight, todayKey } from "@/lib/time";
@@ -157,6 +158,11 @@ function DayRow({
           <TaskBar key={`task-${i}`} item={item} axis={axis} nowDate={nowDate} onTaskClick={onTaskClick} />
         ))}
 
+        {/* Holds: dashed outline, transparent so a booking under it stays visible; admins can open them */}
+        {day.holds.map((item, i) => (
+          <HoldBar key={`hold-${i}`} item={item} axis={axis} personName={person.name} />
+        ))}
+
         {/* Holiday / day off label */}
         {(day.isHoliday || !day.isWorkingDay) && (
           <span className="absolute inset-0 flex items-center justify-center text-[13px] font-medium text-secondary">
@@ -170,6 +176,46 @@ function DayRow({
         )}
       </div>
     </div>
+  );
+}
+
+function HoldBar({ item, axis, personName }: { item: TimelineItem; axis: ReturnType<typeof axisRangeForDays>; personName: string }) {
+  const { isAdmin } = useWorkspace();
+  // The dialog target is kept in state so it stays the same object while the admin types.
+  const [target, setTarget] = useState<HoldTarget | null>(null);
+  const range = clippedRange(item.startMin, item.endMin, axis);
+  if (!range) return null;
+  const timeLabel = fmtWallRange(item.startMin, item.endMin);
+  const aria = S.holds.barAria(item.label, timeLabel);
+  const className = "absolute top-1/2 flex h-9 -translate-y-1/2 items-center gap-1.5 overflow-hidden rounded-md border border-dashed border-primary bg-transparent px-2 text-primary";
+  const content = (
+    <>
+      <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium">{item.label}</span>
+      {item.endMin - item.startMin >= 180 && <span aria-hidden="true" className="shrink-0 text-[13px] tabular-nums text-secondary">{timeLabel}</span>}
+    </>
+  );
+  function open() {
+    if (!item.holdId) return;
+    setTarget({ holdId: item.holdId, label: item.label, personName, startMin: item.startMin, endMin: item.endMin });
+  }
+  return (
+    <>
+      {isAdmin && item.holdId ? (
+        <button
+          type="button"
+          onClick={open}
+          aria-label={aria}
+          title={aria}
+          className={cn(className, "transition-colors duration-150 hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary")}
+          style={barStyle(range, axis)}
+        >
+          {content}
+        </button>
+      ) : (
+        <span aria-label={aria} className={className} style={barStyle(range, axis)}>{content}</span>
+      )}
+      <HoldDialog target={target} onClose={() => setTarget(null)} />
+    </>
   );
 }
 
