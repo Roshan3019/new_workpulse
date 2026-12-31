@@ -147,6 +147,11 @@ export const S = {
   status: { pending: "Pending", in_progress: "In progress", in_review: "In review", done: "Done", overdue: "Overdue" },
   common: { save: "Save", cancel: "Cancel", loading: "Loading…", viewAs: "View as", admin: "Admin", member: "Member" },
   people: {
+    closeInvite: "Close",
+    role: "Role",
+    joinLinkHint: "Anyone with this code can ask to join the studio. You approve each request.",
+    membersHeading: "Members",
+    empty: "No one here yet. Invite people to start scheduling.",
     title: "People", invite: "Invite by email", inviteEmail: "Email to invite", inviteRole: "Role",
     inviteTeams: "Teams", sendInvite: "Send invite", inviteSent: "Invite created. They can join after signing up with this email.",
     joinLink: "Studio join code", copyCode: "Copy code", copied: "Copied", deactivate: "Deactivate", reactivate: "Reactivate",
@@ -154,6 +159,7 @@ export const S = {
     you: "You", count: (n: number) => `${n} active`, admin: "Admin", member: "Member", emptyInvites: "No pending invites.",
   },
   settings: {
+    clientColour: "Client colour",
     title: "Settings", teams: "Teams", clients: "Clients", workingHours: "Studio working days and hours", holidays: "Holidays",
     leaveApproval: "Leave approval", profile: "Profile", password: "Password", phone: "Phone", notifications: "Notifications",
     studioName: "Studio name", save: "Save", saved: "Saved", workDays: "Working days", from: "From", to: "To",

@@ -158,7 +158,7 @@ function StepWhat() {
           <Field label={S.assign.priorityLabel}>
             <div className="flex gap-2">
               {(["normal", "urgent"] as const).map((p) => (
-                <button key={p} type="button" onClick={() => setState({ priority: p })} className={cn("h-11 px-4 rounded-card border text-sm", state.priority === p ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary")}>
+                <button key={p} type="button" onClick={() => setState({ priority: p })} className={cn("h-11 px-4 rounded-card border text-sm", state.priority === p ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary")}>
                   {p === "normal" ? S.assign.normal : S.assign.urgent}
                 </button>
               ))}
@@ -208,7 +208,7 @@ function StepWhen() {
               type="button"
               aria-pressed={selectedHours === h}
               onClick={() => setState({ end: endAfter(state.start, h * 60) })}
-              className={cn("h-11 px-4 rounded-card border text-sm", selectedHours === h ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary")}
+              className={cn("h-11 px-4 rounded-card border text-sm", selectedHours === h ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary")}
             >
               {h}h
             </button>

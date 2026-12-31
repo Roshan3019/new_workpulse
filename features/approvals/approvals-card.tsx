@@ -95,7 +95,7 @@ export function ApprovalsCard() {
               {u.kind === "leave" && found === undefined && <p className="hint mt-2">{S.clash.checking}</p>}
               {u.kind === "leave" && found === "failed" && <p className="hint mt-2">{S.clash.failed}</p>}
               {blocked && (
-                <div role="status" className="mt-2 rounded-card bg-[#FFF4E5] px-3 py-2 text-sm text-ink">
+                <div role="status" className="mt-2 rounded-card bg-warn-bg px-3 py-2 text-sm text-ink">
                   <p>{S.clash.warning(clashList.length)}</p>
                   <ul className="mt-1 space-y-1">
                     {clashList.map((c) => {

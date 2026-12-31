@@ -135,7 +135,7 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
           const overdue = b.task ? isOverdue(b.task, nowDate) : false;
           const label = `${b.label}, ${fmtWallRange(b.startMin, b.endMin)}`;
           const className = cn(
-            "absolute inset-y-1 flex items-center gap-1.5 overflow-hidden rounded border border-primary/25 bg-[#EAF0FF] px-1.5 text-ink",
+            "absolute inset-y-1 flex items-center gap-1.5 overflow-hidden rounded border border-primary/25 bg-primary-soft px-1.5 text-ink",
             overdue && "ring-1 ring-inset ring-overdue-fg/60",
           );
           const style = {

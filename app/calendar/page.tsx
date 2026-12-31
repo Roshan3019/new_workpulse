@@ -68,7 +68,7 @@ export default function CalendarPage() {
                   className={cn(
                     "relative flex flex-col items-center justify-center gap-1 rounded-card py-2 text-sm min-h-[64px] touch-target",
                     !inMonth && "opacity-40",
-                    isSelected ? "bg-[#EAF0FF] text-primary ring-1 ring-primary" : "hover:bg-bg",
+                    isSelected ? "bg-primary-soft text-primary ring-1 ring-primary" : "hover:bg-bg",
                     isToday && !isSelected && "font-semibold text-primary"
                   )}
                 >

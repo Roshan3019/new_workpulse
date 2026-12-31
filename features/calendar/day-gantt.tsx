@@ -28,7 +28,7 @@ export function DayGantt({ days, dateKey, onTaskClick }: { days: PersonDay[]; da
       {/* Legend */}
       <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-secondary" aria-hidden="true">
         <span className="flex items-center gap-2">
-          <span className="h-3 w-8 rounded border border-l-4 border-primary/30 border-l-primary bg-[#EAF0FF]" />
+          <span className="h-3 w-8 rounded border border-l-4 border-primary/30 border-l-primary bg-primary-soft" />
           {S.calendar.legendTask}
         </span>
         <span className="flex items-center gap-2">
@@ -195,7 +195,7 @@ function TaskBar({ item, axis, nowDate, onTaskClick }: { item: TimelineItem; axi
     </>
   );
   const className = cn(
-    "absolute top-1/2 flex h-9 -translate-y-1/2 items-center gap-1.5 overflow-hidden rounded-md border border-primary/25 bg-[#EAF0FF] px-2 text-ink",
+    "absolute top-1/2 flex h-9 -translate-y-1/2 items-center gap-1.5 overflow-hidden rounded-md border border-primary/25 bg-primary-soft px-2 text-ink",
     overdue && "ring-1 ring-inset ring-overdue-fg/60"
   );
   const style: CSSProperties = {

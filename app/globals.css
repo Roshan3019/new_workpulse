@@ -30,9 +30,19 @@
 }
 
 @layer components {
-  .card { @apply bg-surface border border-border rounded-card shadow-soft; }
+  .card { @apply bg-surface border border-border rounded-panel; }
   .touch-target { @apply min-h-[44px] min-w-[44px]; }
   .label { @apply text-xs font-medium text-ink; }
   .hint { @apply text-xs text-secondary; }
   .tabular { @apply tabular-nums; }
+}
+
+/* Motion: 150–200ms, and none for people who ask for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

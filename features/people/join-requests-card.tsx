@@ -55,7 +55,7 @@ export function JoinRequestsCard() {
                   type="button"
                   aria-pressed={(roles[r.id] ?? "member") === role}
                   onClick={() => setRoles({ ...roles, [r.id]: role })}
-                  className={`h-9 px-3 rounded-card border text-sm ${(roles[r.id] ?? "member") === role ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary"}`}
+                  className={`h-9 px-3 rounded-card border text-sm ${(roles[r.id] ?? "member") === role ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary"}`}
                 >
                   {role === "member" ? S.people.member : S.people.admin}
                 </button>

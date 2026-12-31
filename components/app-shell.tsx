@@ -51,7 +51,7 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
           {items.map((item) => {
             const active = pathname.startsWith(item.href);
             return (
-              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-card px-3 h-11 text-sm font-medium", active ? "bg-[#EAF0FF] text-primary" : "text-secondary hover:bg-bg hover:text-ink")}>
+              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-card px-3 h-11 text-sm font-medium", active ? "bg-primary-soft text-primary" : "text-secondary hover:bg-bg hover:text-ink")}>
                 <item.icon size={20} strokeWidth={1.8} />
                 {item.label}
               </Link>
