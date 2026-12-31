@@ -84,3 +84,7 @@ Done:
 
 Verified: typecheck, lint, `npm test` (49 passing), build, and the SQL test against the live project.
 Not verified: a browser click-through and mobile/desktop screenshots (browser downloads are blocked in the sandbox).
+
+### Redesign (branch `arena/ea4daccd-new-workpulse`)
+- Step 1 (done): deactivated members are excluded from Today, Calendar, the Assign panel and task assignee lists, with history kept; Today uses one shared time axis with an hour header and shades time outside each person's working hours.
+- Step 2 (built, awaiting approval): Today is a filter row (Free now, Working now, Overdue), a "Needs your action" line only when there is something, then one flat list of people (64px desktop rows on a shared timeline; text-only rows on phones). Insight charts removed. Navigation uses Lucide Settings and List icons. Verified at 1366×768 and 390×844 with sample data; not yet checked against live data.
