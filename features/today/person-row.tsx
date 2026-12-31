@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Task } from "@/lib/types";
 import type { PersonDay } from "@/features/schedule/day";
 import { Avatar } from "@/components/ui/avatar";
@@ -155,24 +155,34 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
             width: `${widthPct(range, axis)}%`,
             ...(clientObj ? { borderLeft: `4px solid ${clientObj.color}` } : {}),
           };
+          // Phones: the name is in the box and the time sits just outside it (a box cannot fit both).
+          // Desktop: name and time share the box when it is wide enough; narrow boxes get the outside time.
           const inner = (
             <>
               {clientObj && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: clientObj.color }} />}
-              {wide && (
-                <span className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px]">
-                  <span className="min-w-0 truncate font-medium">{b.label}</span>
-                  <span className="shrink-0 tabular-nums text-secondary">{timeLabel}</span>
-                </span>
-              )}
+              <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium">{b.label}</span>
+              <span className={cn("shrink-0 tabular-nums text-[13px] text-secondary", wide ? "hidden sm:inline" : "hidden")}>{timeLabel}</span>
             </>
           );
-          return b.task ? (
+          const startPct = positionPct(range[0], axis);
+          const endPct = startPct + widthPct(range, axis);
+          const outside = (
+            <span
+              aria-hidden="true"
+              className={cn("pointer-events-none absolute inset-y-1 flex items-center whitespace-nowrap text-[11px] tabular-nums text-secondary sm:text-[13px]", wide && "sm:hidden")}
+              style={endPct < 70 ? { left: `${endPct + 0.8}%` } : { right: `${100 - startPct + 0.8}%`, justifyContent: "flex-end" }}
+            >
+              {timeLabel}
+            </span>
+          );
+          const box = b.task ? (
             <button key={`block-${i}`} type="button" onClick={() => setOpenTask(b.task!)} aria-label={label} title={label} className={cn(className, "transition-colors duration-150 hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary")} style={style}>
               {inner}
             </button>
           ) : (
             <span key={`block-${i}`} aria-label={label} className={className} style={style}>{inner}</span>
           );
+          return <Fragment key={`block-${i}`}>{box}{outside}</Fragment>;
         })}
 
         {working && !day.leaveToday && nowMin >= axis.start && nowMin <= axis.end && (
