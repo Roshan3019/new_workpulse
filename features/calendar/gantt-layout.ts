@@ -39,3 +39,16 @@ export function positionPct(minutes: number, axis: AxisRange): number {
 export function widthPct(range: [number, number], axis: AxisRange): number {
   return Math.max(0, positionPct(range[1], axis) - positionPct(range[0], axis));
 }
+
+/**
+ * Ranges of the shared axis outside a person's working hours. Pass null for a day they do not work
+ * (holiday, weekend off day): the whole axis is then outside.
+ */
+export function outsideHours(hours: [number, number] | null, axis: AxisRange): [number, number][] {
+  if (!hours) return [[axis.start, axis.end]];
+  const [ws, we] = hours;
+  const out: [number, number][] = [];
+  if (ws > axis.start) out.push([axis.start, Math.min(ws, axis.end)]);
+  if (we < axis.end) out.push([Math.max(we, axis.start), axis.end]);
+  return out.filter(([a, b]) => b > a);
+}

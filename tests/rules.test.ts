@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bookingSpan,
+  schedulablePeople,
   busyFor,
   conflictDetail,
   clipSpan,
@@ -301,5 +302,17 @@ describe("member review flow", () => {
     expect(memberCanMove("in_review", "done", true)).toBe(false);
     expect(memberCanMove("done", "in_progress", false)).toBe(false);
     expect(memberCanMove("in_progress", "pending", false)).toBe(false);
+  });
+});
+
+describe("schedulablePeople (Fix 1)", () => {
+  it("drops deactivated members and keeps everyone else in order", () => {
+    const people = [
+      { id: "a", active: true },
+      { id: "b", active: false },
+      { id: "c", active: true },
+    ];
+    expect(schedulablePeople(people).map((p) => p.id)).toEqual(["a", "c"]);
+    expect(schedulablePeople([])).toEqual([]);
   });
 });

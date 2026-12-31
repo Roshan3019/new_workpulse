@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import type { Task } from "@/lib/types";
 import { useWorkspace } from "@/lib/data/workspace-context";
 import { clearTaskSchedule, setTaskSchedule } from "@/lib/data/mutations";
-import { bookingSpan, busyFor, rankPeople, scheduleProblem } from "@/lib/rules";
+import { bookingSpan, busyFor, rankPeople, scheduleProblem, schedulablePeople } from "@/lib/rules";
 import { hhmmToMin, localDateKey, minutesSinceMidnight, toHHMM, todayKey, formatRange } from "@/lib/time";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -34,7 +34,7 @@ export function ScheduleEditor({ task }: { task: Task }) {
   const [notice, setNotice] = useState<string | null>(null);
 
   const candidates = useMemo(
-    () => (isAdmin ? people : people.filter((p) => p.id === me.userId)),
+    () => (isAdmin ? schedulablePeople(people) : people.filter((p) => p.id === me.userId)),
     [isAdmin, people, me.userId]
   );
   const isHoliday = holidays.some((h) => h.date === dateKey);

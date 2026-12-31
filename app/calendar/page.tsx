@@ -7,6 +7,7 @@ import { AvatarStack } from "@/components/ui/avatar";
 import { S } from "@/lib/strings";
 import { useWorkspace } from "@/lib/data/workspace-context";
 import { buildDay } from "@/features/schedule/day";
+import { schedulablePeople } from "@/lib/rules";
 import { DayGantt } from "@/features/calendar/day-gantt";
 import { TaskPanel } from "@/features/tasks/task-panel";
 import { monthGrid, todayKey } from "@/lib/time";
@@ -25,7 +26,8 @@ export default function CalendarPage() {
   const [openTask, setOpenTask] = useState<Task | null>(null);
 
   const cells = monthGrid(cursor.y, cursor.m);
-  const filtered = people.filter((p) => (personFilter === "all" || p.id === personFilter) && (teamFilter === "all" || p.teamIds.includes(teamFilter)));
+  const active = schedulablePeople(people);
+  const filtered = active.filter((p) => (personFilter === "all" || p.id === personFilter) && (teamFilter === "all" || p.teamIds.includes(teamFilter)));
   const selectedDays = filtered.map((p) => buildDay(p, selected, workBlocks, unavailability, tasks, holidays));
 
   return (
@@ -93,7 +95,7 @@ export default function CalendarPage() {
             <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
               <select className="h-11 flex-1 rounded-card border border-border px-3 text-base md:text-sm lg:w-44 lg:flex-none" value={personFilter} onChange={(e) => setPersonFilter(e.target.value)} aria-label={S.calendar.filterPerson}>
                 <option value="all">{S.calendar.allPeople}</option>
-                {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {active.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
               <select className="h-11 flex-1 rounded-card border border-border px-3 text-base md:text-sm lg:w-40 lg:flex-none" value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label={S.calendar.filterTeam}>
                 <option value="all">{S.calendar.allTeams}</option>

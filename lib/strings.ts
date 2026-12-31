@@ -29,7 +29,8 @@ export const S = {
     unscheduledTasks: "unscheduled tasks",
     leaveWaiting: "leave request waiting",
     dayDone: "No free time left today",
-    timelineHint: "Tap a green free slot to assign a task. Tap a task bar to open it.",
+    timelineHint: "Tap a green free slot to assign a task. Tap a task bar to open it. Shaded time is outside working hours.",
+    outsideHours: "Outside working hours",
     freeSegment: (range: string) => `Assign in this free slot, ${range}`,
   },
   calendar: {

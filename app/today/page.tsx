@@ -9,8 +9,8 @@ import { useWorkspace } from "@/lib/data/workspace-context";
 import { buildDay, currentBlock } from "@/features/schedule/day";
 import { PersonCard } from "@/features/today/person-card";
 import { freePeopleByHour, peakHour } from "@/features/today/insights";
-import { axisRangeForDays } from "@/features/calendar/gantt-layout";
-import { isOverdue } from "@/lib/rules";
+import { axisRangeForDays, positionPct, type AxisRange } from "@/features/calendar/gantt-layout";
+import { isOverdue, schedulablePeople } from "@/lib/rules";
 import { fmtWall, fmtWallRange, minutesSinceMidnight, todayKey, nowISO } from "@/lib/time";
 import { cn } from "@/lib/cn";
 import { AssignButton } from "@/features/assign/assign-button";
@@ -20,7 +20,9 @@ export default function TodayPage() {
   const { people, tasks, workBlocks, unavailability, holidays } = useWorkspace();
   const now = new Date();
   const dateKey = todayKey(now);
-  const days = people.map((p) => buildDay(p, dateKey, workBlocks, unavailability, tasks, holidays));
+  // Deactivated members are not counted, shown, or offered for Assign (their history stays on tasks).
+  const active = schedulablePeople(people);
+  const days = active.map((p) => buildDay(p, dateKey, workBlocks, unavailability, tasks, holidays));
   const nowMin = minutesSinceMidnight(nowISO());
 
   const freeNow = days.filter((d) => d.isWorkingDay && !d.leaveToday && d.free.some((f) => f.startMin <= nowMin && f.endMin > nowMin));
@@ -44,7 +46,7 @@ export default function TodayPage() {
   });
 
   // Chart data
-  const axis = axisRangeForDays(people);
+  const axis = axisRangeForDays(active);
   const buckets = freePeopleByHour(days, axis);
   const peak = peakHour(buckets);
   const maxFree = Math.max(1, ...buckets.map((b) => b.count));
@@ -166,12 +168,32 @@ export default function TodayPage() {
 
       {/* People today — visual timelines */}
       <p className="mt-8 text-xs text-secondary">{S.today.timelineHint}</p>
+      <TimeHeader axis={axis} />
       <div className="mt-2 space-y-3">
         {ordered.map((day) => (
-          <PersonCard key={day.person.id} day={day} dateKey={dateKey} nowMin={nowMin} />
+          <PersonCard key={day.person.id} day={day} dateKey={dateKey} nowMin={nowMin} axis={axis} />
         ))}
       </div>
     </AppShell>
+  );
+}
+
+/** One hour header for every row, so the same position means the same time for everyone. */
+function TimeHeader({ axis }: { axis: AxisRange }) {
+  const ticks: number[] = [];
+  for (let t = axis.start; t <= axis.end; t += 60) ticks.push(t);
+  return (
+    <div className="relative mt-4 h-5 px-4" aria-hidden="true">
+      {ticks.map((t, i) => (
+        <span
+          key={t}
+          className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-[13px] text-secondary tabular-nums"
+          style={{ left: `calc(16px + (100% - 32px) * ${positionPct(t, axis) / 100})` }}
+        >
+          {i % 2 === 0 ? fmtWall(t) : ""}
+        </span>
+      ))}
+    </div>
   );
 }
 

@@ -39,3 +39,17 @@ describe("gantt layout", () => {
     expect(clippedRange(120, 240, axis)).not.toBeNull();
   });
 });
+
+import { outsideHours } from "@/features/calendar/gantt-layout";
+
+describe("outsideHours (Fix 2 shading)", () => {
+  it("shades the time before and after working hours on the shared axis", () => {
+    expect(outsideHours([600, 1080], axis)).toEqual([[540, 600], [1080, 1260]]);
+  });
+  it("shades nothing when working hours cover the whole axis", () => {
+    expect(outsideHours([540, 1260], axis)).toEqual([]);
+  });
+  it("shades the whole axis on a day the person does not work", () => {
+    expect(outsideHours(null, axis)).toEqual([[540, 1260]]);
+  });
+});

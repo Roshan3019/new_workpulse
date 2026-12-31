@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
 import { useWorkspace, useWorkspaceContext } from "@/lib/data/workspace-context";
 import { createTaskFromAssign } from "@/lib/data/mutations";
-import { bookingSpan, busyFor, rankPeople, scheduleProblem, validateBooking, type ConflictKind, type Span } from "@/lib/rules";
+import { bookingSpan, busyFor, rankPeople, scheduleProblem, schedulablePeople, validateBooking, type ConflictKind, type Span } from "@/lib/rules";
 import { endAfter, fmtWallRange, hhmmToMin, todayKey } from "@/lib/time";
 import type { Holiday, Person, Task, Unavailability, WorkBlock } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -255,13 +255,16 @@ export function assignProblem(
   const dateKey = state.date || todayKey();
   const booking = bookingSpan(dateKey, hhmmToMin(state.start), hhmmToMin(state.end));
   const isHoliday = data.holidays.some((h) => h.date === dateKey);
-  const busyByPerson = new Map(data.people.map((p) => [p.id, busyFor(p.id, dateKey, data.workBlocks, data.unavailability, data.tasks)]));
-  return scheduleProblem(data.people, state.personIds, dateKey, isHoliday, busyByPerson, booking);
+  // Deactivated members cannot be picked: they are not in the schedulable list, so scheduleProblem rejects them.
+  const people = schedulablePeople(data.people);
+  const busyByPerson = new Map(people.map((p) => [p.id, busyFor(p.id, dateKey, data.workBlocks, data.unavailability, data.tasks)]));
+  return scheduleProblem(people, state.personIds, dateKey, isHoliday, busyByPerson, booking);
 }
 
 function StepWho() {
   const { state, setState } = useAssign();
-  const { people, tasks, workBlocks, unavailability, holidays } = useWorkspace();
+  const { people: allPeople, tasks, workBlocks, unavailability, holidays } = useWorkspace();
+  const people = useMemo(() => schedulablePeople(allPeople), [allPeople]);
   const dateKey = state.date || todayKey();
   const isHoliday = holidays.some((h) => h.date === dateKey);
   const startMin = hhmmToMin(state.start);

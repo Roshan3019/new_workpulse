@@ -10,17 +10,16 @@ import { TaskPanel } from "@/features/tasks/task-panel";
 import { useWorkspace } from "@/lib/data/workspace-context";
 import { S } from "@/lib/strings";
 import { fmtWall, fmtWallRange, hhmmToMin, toHHMM } from "@/lib/time";
-import { clippedRange, positionPct, widthPct, type AxisRange } from "@/features/calendar/gantt-layout";
+import { clippedRange, outsideHours, positionPct, widthPct, type AxisRange } from "@/features/calendar/gantt-layout";
 import { isOverdue } from "@/lib/rules";
 import { cn } from "@/lib/cn";
 
-/** One person's today as a compact visual timeline (bars, not text rows). */
-export function PersonCard({ day, dateKey, nowMin }: { day: PersonDay; dateKey: string; nowMin: number }) {
+/** One person's today on the shared time axis. Time outside their working hours is shaded. */
+export function PersonCard({ day, dateKey, nowMin, axis }: { day: PersonDay; dateKey: string; nowMin: number; axis: AxisRange }) {
   const { clients } = useWorkspace();
   const [openTask, setOpenTask] = useState<Task | null>(null);
   const { open } = useAssign();
   const { person } = day;
-  const axis: AxisRange = { start: hhmmToMin(person.workStart), end: hhmmToMin(person.workEnd) };
   const nowDate = new Date();
   const current = currentBlock(day, nowDate);
   const freeNowSlot = day.free.find((f) => f.startMin <= nowMin && f.endMin > nowMin);
@@ -80,6 +79,17 @@ export function PersonCard({ day, dateKey, nowMin }: { day: PersonDay; dateKey: 
         {ticks.map((t) => (
           <span key={t} aria-hidden="true" className="absolute inset-y-0 w-px bg-border" style={{ left: `${positionPct(t, axis)}%` }} />
         ))}
+
+        {/* Outside working hours (or a day off) */}
+        {outsideHours(day.isWorkingDay && !day.isHoliday ? [hhmmToMin(person.workStart), hhmmToMin(person.workEnd)] : null, axis).map(([a, b], i) => (
+          <span
+            key={`off-${i}`}
+            aria-hidden="true"
+            className="absolute inset-y-0 bg-border/40"
+            style={{ left: `${positionPct(a, axis)}%`, width: `${widthPct([a, b], axis)}%` }}
+          />
+        ))}
+        <span className="sr-only">{S.today.outsideHours}</span>
 
         {/* Free slots (future: clickable to assign; past: faded) */}
         {day.free.map((f, i) => {
@@ -160,10 +170,6 @@ export function PersonCard({ day, dateKey, nowMin }: { day: PersonDay; dateKey: 
         {day.isWorkingDay && !day.leaveToday && nowMin >= axis.start && nowMin <= axis.end && (
           <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-primary/80" style={{ left: `${positionPct(nowMin, axis)}%` }} />
         )}
-      </div>
-      <div className="mt-1 flex justify-between text-[13px] text-secondary tabular-nums" aria-hidden="true">
-        <span>{fmtWall(axis.start)}</span>
-        <span>{fmtWall(axis.end)}</span>
       </div>
 
       {openTask && <TaskPanel task={openTask} onClose={() => setOpenTask(null)} />}

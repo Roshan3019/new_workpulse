@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { Badge, statusLabel } from "@/components/ui/badge";
 import { S } from "@/lib/strings";
 import { useWorkspace } from "@/lib/data/workspace-context";
-import { isOverdue } from "@/lib/rules";
+import { isOverdue, schedulablePeople } from "@/lib/rules";
 import { formatTime } from "@/lib/time";
 import { AssignButton } from "@/features/assign/assign-button";
 import { TaskPanel } from "@/features/tasks/task-panel";
@@ -51,7 +51,7 @@ export default function TasksPage() {
         <input className="h-11 rounded-card border border-border px-3 text-base md:text-sm md:w-64" placeholder={S.tasks.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={S.tasks.search} />
         <select className="h-11 rounded-card border border-border px-3 text-base md:text-sm" value={person} onChange={(e) => setPerson(e.target.value)} aria-label={S.tasks.person}>
           <option value="all">{S.tasks.all} · {S.tasks.person}</option>
-          {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          {schedulablePeople(people).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
         <select className="h-11 rounded-card border border-border px-3 text-base md:text-sm" value={client} onChange={(e) => setClient(e.target.value)} aria-label={S.tasks.client}>
           <option value="all">{S.tasks.all} · {S.tasks.client}</option>

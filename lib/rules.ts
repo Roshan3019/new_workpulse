@@ -244,3 +244,11 @@ export function memberCanMove(from: TaskStatus, to: TaskStatus, needsReview: boo
   if (from === "in_progress" && to === "done") return !needsReview;
   return false;
 }
+
+/**
+ * People who can be scheduled or counted. Deactivated members keep their history
+ * (tasks, bookings, names) but get no new work and no free time.
+ */
+export function schedulablePeople<T extends { active: boolean }>(people: T[]): T[] {
+  return people.filter((p) => p.active);
+}
