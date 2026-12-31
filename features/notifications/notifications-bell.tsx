@@ -60,7 +60,7 @@ export function NotificationsBell({ placement = "up" }: { placement?: "up" | "do
           ) : (
             <ul className="max-h-80 overflow-y-auto divide-y divide-border">
               {items.map((n) => (
-                <li key={n.id} className={n.readAt ? "px-1 py-2" : "px-1 py-2 bg-[#EAF0FF]/50"}>
+                <li key={n.id} className={n.readAt ? "px-1 py-2" : "px-1 py-2 bg-primary-soft/50"}>
                   <div className="text-sm">{n.title}</div>
                   <div className="hint tabular-nums">{new Date(n.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</div>
                 </li>

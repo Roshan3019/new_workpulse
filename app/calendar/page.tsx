@@ -7,7 +7,9 @@ import { AvatarStack } from "@/components/ui/avatar";
 import { S } from "@/lib/strings";
 import { useWorkspace } from "@/lib/data/workspace-context";
 import { buildDay } from "@/features/schedule/day";
+import { schedulablePeople } from "@/lib/rules";
 import { DayGantt } from "@/features/calendar/day-gantt";
+import { DayList } from "@/features/calendar/day-list";
 import { TaskPanel } from "@/features/tasks/task-panel";
 import { monthGrid, todayKey } from "@/lib/time";
 import { AssignButton } from "@/features/assign/assign-button";
@@ -25,7 +27,8 @@ export default function CalendarPage() {
   const [openTask, setOpenTask] = useState<Task | null>(null);
 
   const cells = monthGrid(cursor.y, cursor.m);
-  const filtered = people.filter((p) => (personFilter === "all" || p.id === personFilter) && (teamFilter === "all" || p.teamIds.includes(teamFilter)));
+  const active = schedulablePeople(people);
+  const filtered = active.filter((p) => (personFilter === "all" || p.id === personFilter) && (teamFilter === "all" || p.teamIds.includes(teamFilter)));
   const selectedDays = filtered.map((p) => buildDay(p, selected, workBlocks, unavailability, tasks, holidays));
 
   return (
@@ -65,7 +68,7 @@ export default function CalendarPage() {
                   className={cn(
                     "relative flex flex-col items-center justify-center gap-1 rounded-card py-2 text-sm min-h-[64px] touch-target",
                     !inMonth && "opacity-40",
-                    isSelected ? "bg-[#EAF0FF] text-primary ring-1 ring-primary" : "hover:bg-bg",
+                    isSelected ? "bg-primary-soft text-primary ring-1 ring-primary" : "hover:bg-bg",
                     isToday && !isSelected && "font-semibold text-primary"
                   )}
                 >
@@ -85,29 +88,37 @@ export default function CalendarPage() {
 
         {/* Selected day — horizontal Gantt timeline */}
         <section className="card p-4 md:p-5" aria-label="Selected day">
+          {/* Date heading and "Assign on this date" stay together on every width. */}
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="font-semibold">{new Date(selected + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long" })}</h2>
-              <p className="hint mt-1">{S.calendar.timelineHint}</p>
+              <p className="hint mt-1 hidden md:block">{S.calendar.timelineHint}</p>
             </div>
-            <div className="flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
+            <AssignButton prefill={{ date: selected }} variant="secondary" size="sm">{S.calendar.assignOnDate}</AssignButton>
+          </div>
+          <div className="mt-3 flex w-full flex-col gap-2 sm:flex-row lg:w-auto">
               <select className="h-11 flex-1 rounded-card border border-border px-3 text-base md:text-sm lg:w-44 lg:flex-none" value={personFilter} onChange={(e) => setPersonFilter(e.target.value)} aria-label={S.calendar.filterPerson}>
                 <option value="all">{S.calendar.allPeople}</option>
-                {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {active.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
               <select className="h-11 flex-1 rounded-card border border-border px-3 text-base md:text-sm lg:w-40 lg:flex-none" value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)} aria-label={S.calendar.filterTeam}>
                 <option value="all">{S.calendar.allTeams}</option>
                 {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
-              <AssignButton prefill={{ date: selected }} variant="secondary" size="sm">{S.calendar.assignOnDate}</AssignButton>
             </div>
-          </div>
 
           <div className="mt-4">
             {filtered.length === 0 ? (
               <p className="hint">{S.calendar.emptyDay}</p>
             ) : (
-              <DayGantt days={selectedDays} dateKey={selected} onTaskClick={setOpenTask} />
+              <>
+                <div className="hidden md:block">
+                  <DayGantt days={selectedDays} dateKey={selected} onTaskClick={setOpenTask} />
+                </div>
+                <div className="md:hidden">
+                  <DayList days={selectedDays} onTaskClick={setOpenTask} />
+                </div>
+              </>
             )}
           </div>
         </section>

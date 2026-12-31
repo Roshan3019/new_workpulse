@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CalendarDays, CheckSquare, Menu, UserRound } from "lucide-react";
+import { CalendarDays, CheckSquare, List, Settings, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { S } from "@/lib/strings";
 import { Avatar } from "./ui/avatar";
@@ -13,7 +13,7 @@ import { NotificationsBell } from "@/features/notifications/notifications-bell";
 const navItems = [
   { href: "/today", label: S.nav.today, icon: CheckSquare },
   { href: "/calendar", label: S.nav.calendar, icon: CalendarDays },
-  { href: "/tasks", label: S.nav.tasks, icon: Menu },
+  { href: "/tasks", label: S.nav.tasks, icon: List },
 ];
 const memberItems = [
   { href: "/my-day", label: S.nav.myDay, icon: CheckSquare },
@@ -51,7 +51,7 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
           {items.map((item) => {
             const active = pathname.startsWith(item.href);
             return (
-              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-card px-3 h-11 text-sm font-medium", active ? "bg-[#EAF0FF] text-primary" : "text-secondary hover:bg-bg hover:text-ink")}>
+              <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-card px-3 h-11 text-sm font-medium", active ? "bg-primary-soft text-primary" : "text-secondary hover:bg-bg hover:text-ink")}>
                 <item.icon size={20} strokeWidth={1.8} />
                 {item.label}
               </Link>
@@ -63,7 +63,7 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
             <UserRound size={20} strokeWidth={1.8} /> {S.nav.people}
           </Link>
           <Link href="/settings" className="flex items-center gap-3 rounded-card px-3 h-11 text-sm font-medium text-secondary hover:bg-bg hover:text-ink">
-            <span className="text-lg leading-none">⚙</span> {S.nav.settings}
+            <Settings size={20} strokeWidth={1.8} /> {S.nav.settings}
           </Link>
         </div>
         <div className="px-3 pb-4">
@@ -101,7 +101,7 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
             </div>
             <button onClick={() => { setProfileOpen(false); signOut(); }} className="flex w-full items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg">{S.auth.signOut}</button>
             <Link href="/people" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg"><UserRound size={18} /> {S.nav.people}</Link>
-            <Link href="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg"><span className="text-base leading-none">⚙</span> {S.nav.settings}</Link>
+            <Link href="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg"><Settings size={18} /> {S.nav.settings}</Link>
             <Link href="/reminders" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-card px-3 h-11 text-sm text-ink hover:bg-bg">{S.reminders.title}</Link>
           </div>
         </div>

@@ -3,7 +3,7 @@ import type { TaskStatus } from "@/lib/types";
 
 const styles: Record<string, string> = {
   pending: "bg-bg text-secondary border border-border",
-  in_progress: "bg-[#EAF0FF] text-[#274FD6]",
+  in_progress: "bg-primary-soft text-primary-hover",
   in_review: "bg-warn-bg text-warn-fg",
   done: "bg-free-bg text-free-fg",
   overdue: "bg-overdue-bg text-overdue-fg",

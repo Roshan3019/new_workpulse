@@ -139,7 +139,7 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
                   aria-pressed={shownStatus === st}
                   disabled={!isAdmin && !memberCanMove(task.status, st, task.needsReview)}
                   onClick={() => changeStatus(st)}
-                  className={cn("h-9 px-3 rounded-card border text-sm disabled:opacity-40 disabled:cursor-not-allowed", shownStatus === st ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary hover:bg-bg")}
+                  className={cn("h-9 px-3 rounded-card border text-sm disabled:opacity-40 disabled:cursor-not-allowed", shownStatus === st ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary hover:bg-bg")}
                 >
                   {S.status[st]}
                 </button>
@@ -150,7 +150,7 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
 
         <div className="flex gap-1 px-3 pt-3 overflow-x-auto border-b border-border" role="tablist" aria-label={task.title}>
           {tabs.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={cn("flex items-center gap-2 px-3 h-10 text-sm whitespace-nowrap rounded-card", tab === t.id ? "bg-[#EAF0FF] text-primary" : "text-secondary hover:bg-bg")}>
+            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={cn("flex items-center gap-2 px-3 h-10 text-sm whitespace-nowrap rounded-card", tab === t.id ? "bg-primary-soft text-primary" : "text-secondary hover:bg-bg")}>
               <t.icon size={16} /> {t.label}
             </button>
           ))}

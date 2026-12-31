@@ -8,7 +8,7 @@ import { S } from "@/lib/strings";
 import { useWorkspace } from "@/lib/data/workspace-context";
 import { timeHHMM } from "@/lib/data/mapping";
 
-const inputCls = "h-11 w-full rounded-card border border-border px-3 text-base md:text-sm";
+const inputCls = "h-11 w-full rounded-card border border-border bg-surface px-3 text-base md:text-sm placeholder:text-secondary";
 
 export default function SettingsPage() {
   const ws = useWorkspace();
@@ -118,9 +118,9 @@ export default function SettingsPage() {
       {error && <p role="alert" className="mt-3 text-sm text-overdue-fg">{error}</p>}
       {notice && <p role="status" className="mt-3 text-sm text-free-fg">{notice}</p>}
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <section className="card p-5 md:col-span-2">
-          <h2 className="font-semibold">{S.settings.workingHours}</h2>
+      <div className="mt-6 space-y-6">
+        <section className="card p-5" aria-labelledby="hours-heading">
+          <h2 id="hours-heading" className="font-semibold">{S.settings.workingHours}</h2>
           <p className="hint mt-1">{S.settings.timezone}</p>
           <label className="mt-4 block">
             <span className="label mb-1.5 block">{S.settings.studioName}</span>
@@ -130,7 +130,7 @@ export default function SettingsPage() {
             <legend className="label mb-1.5">{S.settings.workDays}</legend>
             <div className="flex flex-wrap gap-2">
               {S.settings.dayNames.map((label, d) => (
-                <button key={label} type="button" disabled={!isAdmin} aria-pressed={days.includes(d)} onClick={() => toggleDay(d)} className={`h-11 w-14 rounded-card border text-sm disabled:opacity-60 ${days.includes(d) ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary"}`}>
+                <button key={label} type="button" disabled={!isAdmin} aria-pressed={days.includes(d)} onClick={() => toggleDay(d)} className={`h-11 w-14 rounded-card border text-sm disabled:opacity-60 ${days.includes(d) ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary"}`}>
                   {label}
                 </button>
               ))}
@@ -140,11 +140,11 @@ export default function SettingsPage() {
             <label className="block"><span className="label mb-1.5 block">{S.settings.from}</span><input type="time" step={900} className={inputCls} value={start} onChange={(e) => setStart(e.target.value)} disabled={!isAdmin} /></label>
             <label className="block"><span className="label mb-1.5 block">{S.settings.to}</span><input type="time" step={900} className={inputCls} value={end} onChange={(e) => setEnd(e.target.value)} disabled={!isAdmin} /></label>
           </div>
-          {isAdmin && <Button className="mt-5" onClick={saveHours} disabled={busy}>{S.settings.save}</Button>}
+          {isAdmin && <Button className="mt-5" onClick={saveHours} loading={busy}>{S.settings.save}</Button>}
         </section>
 
-        <section className="card p-5">
-          <h2 className="font-semibold">{S.settings.teams}</h2>
+        <section className="card p-5" aria-labelledby="teams-heading">
+          <h2 id="teams-heading" className="font-semibold">{S.settings.teams}</h2>
           <ul className="mt-2">
             {teams.length === 0 && <li className="hint py-2">{S.settings.none}</li>}
             {teams.map((t) => {
@@ -203,8 +203,8 @@ export default function SettingsPage() {
           )}
         </section>
 
-        <section className="card p-5">
-          <h2 className="font-semibold">{S.settings.clients}</h2>
+        <section className="card p-5" aria-labelledby="clients-heading">
+          <h2 id="clients-heading" className="font-semibold">{S.settings.clients}</h2>
           <ul className="mt-2">
             {clients.length === 0 && <li className="hint py-2">{S.settings.none}</li>}
             {clients.map((c) => (
@@ -217,14 +217,14 @@ export default function SettingsPage() {
           {isAdmin && (
             <div className="mt-3 flex gap-2">
               <input className={inputCls} placeholder={S.settings.newClient} aria-label={S.settings.newClient} value={clientName} onChange={(e) => setClientName(e.target.value)} />
-              <input type="color" aria-label="Client colour" className="h-11 w-12 rounded-card border border-border bg-surface p-1" value={clientColor} onChange={(e) => setClientColor(e.target.value)} />
+              <input type="color" aria-label={S.settings.clientColour} className="h-11 w-12 rounded-card border border-border bg-surface p-1" value={clientColor} onChange={(e) => setClientColor(e.target.value)} />
               <Button variant="secondary" onClick={addClient} disabled={busy || !clientName.trim()}>{S.settings.addClient}</Button>
             </div>
           )}
         </section>
 
-        <section className="card p-5 md:col-span-2">
-          <h2 className="font-semibold">{S.settings.holidays}</h2>
+        <section className="card p-5" aria-labelledby="holidays-heading">
+          <h2 id="holidays-heading" className="font-semibold">{S.settings.holidays}</h2>
           <ul className="mt-2">
             {holidays.length === 0 && <li className="hint py-2">{S.settings.none}</li>}
             {holidays.map((h) => (

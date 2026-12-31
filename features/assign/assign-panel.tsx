@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
 import { useWorkspace, useWorkspaceContext } from "@/lib/data/workspace-context";
 import { createTaskFromAssign } from "@/lib/data/mutations";
-import { bookingSpan, busyFor, rankPeople, scheduleProblem, validateBooking, type ConflictKind, type Span } from "@/lib/rules";
+import { bookingSpan, busyFor, rankPeople, scheduleProblem, schedulablePeople, validateBooking, type ConflictKind, type Span } from "@/lib/rules";
 import { endAfter, fmtWallRange, hhmmToMin, todayKey } from "@/lib/time";
 import type { Holiday, Person, Task, Unavailability, WorkBlock } from "@/lib/types";
 import { cn } from "@/lib/cn";
@@ -58,7 +58,7 @@ function AssignPanelBody() {
   return createPortal(
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={S.assign.title}>
       <div className="absolute inset-0 bg-black/30" onClick={close} />
-      <div className="absolute inset-x-0 bottom-0 top-16 md:inset-y-0 md:left-auto md:right-0 md:w-[480px] bg-surface md:border-l border-t md:border-t-0 border-border md:rounded-none rounded-t-2xl shadow-lg flex flex-col">
+      <div className="absolute inset-0 md:inset-y-0 md:left-auto md:right-0 md:w-[480px] bg-surface md:border-l border-border shadow-lg flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <header className="flex items-center justify-between px-5 h-14 border-b border-border">
           <div className="font-semibold">{S.assign.title}</div>
           <button onClick={close} className="touch-target inline-flex items-center justify-center rounded-card text-secondary hover:bg-bg" aria-label={S.taskPanel.close}><X size={20} /></button>
@@ -158,7 +158,7 @@ function StepWhat() {
           <Field label={S.assign.priorityLabel}>
             <div className="flex gap-2">
               {(["normal", "urgent"] as const).map((p) => (
-                <button key={p} type="button" onClick={() => setState({ priority: p })} className={cn("h-11 px-4 rounded-card border text-sm", state.priority === p ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary")}>
+                <button key={p} type="button" onClick={() => setState({ priority: p })} className={cn("h-11 px-4 rounded-card border text-sm", state.priority === p ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary")}>
                   {p === "normal" ? S.assign.normal : S.assign.urgent}
                 </button>
               ))}
@@ -208,7 +208,7 @@ function StepWhen() {
               type="button"
               aria-pressed={selectedHours === h}
               onClick={() => setState({ end: endAfter(state.start, h * 60) })}
-              className={cn("h-11 px-4 rounded-card border text-sm", selectedHours === h ? "border-primary bg-[#EAF0FF] text-primary" : "border-border text-secondary")}
+              className={cn("h-11 px-4 rounded-card border text-sm", selectedHours === h ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary")}
             >
               {h}h
             </button>
@@ -255,13 +255,16 @@ export function assignProblem(
   const dateKey = state.date || todayKey();
   const booking = bookingSpan(dateKey, hhmmToMin(state.start), hhmmToMin(state.end));
   const isHoliday = data.holidays.some((h) => h.date === dateKey);
-  const busyByPerson = new Map(data.people.map((p) => [p.id, busyFor(p.id, dateKey, data.workBlocks, data.unavailability, data.tasks)]));
-  return scheduleProblem(data.people, state.personIds, dateKey, isHoliday, busyByPerson, booking);
+  // Deactivated members cannot be picked: they are not in the schedulable list, so scheduleProblem rejects them.
+  const people = schedulablePeople(data.people);
+  const busyByPerson = new Map(people.map((p) => [p.id, busyFor(p.id, dateKey, data.workBlocks, data.unavailability, data.tasks)]));
+  return scheduleProblem(people, state.personIds, dateKey, isHoliday, busyByPerson, booking);
 }
 
 function StepWho() {
   const { state, setState } = useAssign();
-  const { people, tasks, workBlocks, unavailability, holidays } = useWorkspace();
+  const { people: allPeople, tasks, workBlocks, unavailability, holidays } = useWorkspace();
+  const people = useMemo(() => schedulablePeople(allPeople), [allPeople]);
   const dateKey = state.date || todayKey();
   const isHoliday = holidays.some((h) => h.date === dateKey);
   const startMin = hhmmToMin(state.start);

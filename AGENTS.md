@@ -7,7 +7,7 @@ These rules are the contract for every phase. If a feature idea conflicts with a
 - **One question, one place.** Never show the same information in two widgets. If two screens/areas answer the same question, one of them is wrong — remove or merge it.
 - **Admin has exactly 3 main screens:** Today, Calendar, Tasks. People and Settings live in the profile menu only.
 - **One primary button per screen.** Everything else is secondary/ghost.
-- **No percentages, capacity bars, utilisation scores, heatmaps, or hour-painting grids** — ever. Show **plain words and real times** ("Free 2:00–5:00 PM", "Working · Packaging mockups until 4:00 PM"). The one exception: the Calendar selected-day timeline shows horizontal bars only at a task's actual scheduled start/end times (free time labelled "Free" beside its real range). It is a schedule, not a capacity/utilisation view. Today's insight charts (free people by hour; tasks by status) follow the same rule: bars show real counts at real times, always labelled with the count in words/numbers — never percentages or utilisation scores.
+- **No percentages, capacity bars, utilisation scores, heatmaps, or hour-painting grids** — ever. Show **plain words and real times** ("Free 2:00–5:00 PM", "Working · Packaging mockups until 4:00 PM"). The one exception: the Calendar selected-day timeline shows horizontal bars only at a task's actual scheduled start/end times (free time labelled "Free" beside its real range). It is a schedule, not a capacity/utilisation view. Today's insight charts (free people by hour; tasks by status) follow the same rule: bars show real counts at real times, always labelled with the count in words/numbers — never percentages or utilisation scores. They sit below the people list.
 - **Details only after a click.** Lists are scannable summaries; depth lives in the task side panel / day detail.
 - **Every empty state says what to do next** ("Nothing scheduled. Use Assign to add work.").
 - **Status always has a word, never colour alone.** Colour is decoration; the label carries meaning. Client/person colours only as a small bar or dot.
@@ -29,7 +29,7 @@ These rules are the contract for every phase. If a feature idea conflicts with a
 ## Design rules
 
 - Palette (exact): background `#F7F8FA`, surface `#FFFFFF`, border `#E3E6EB`, text `#16181D`, secondary text `#5B6270`, primary `#2F5BEA` (white text), free `#0F7047` on `#E7F6EE`, warning `#8A5A00` on `#FFF3D6`, overdue `#B42318` on `#FDECEA`.
-- Font: Figtree. Body ≥16px, nothing below 13px.
+- Fonts: Plus Jakarta Sans (headings) and Inter (body). Body ≥16px, nothing below 13px.
 - Spacing on a 4/8 grid. Radius 12px cards. Light shadows only.
 - Desktop: slim left sidebar. Phone: bottom tab bar. Touch targets ≥44px.
 - Accessibility: WCAG 2.1 AA, full keyboard support, visible focus rings, status never colour-alone.

@@ -9,10 +9,10 @@ const config: Config = {
         border: "#E3E6EB",
         ink: "#16181D",
         secondary: "#5B6270",
-        primary: "#2F5BEA",
+        primary: { DEFAULT: "#2F5BEA", soft: "#EAF0FF", hover: "#274FD6" },
         free: { fg: "#0F7047", bg: "#E7F6EE" },
         warn: { fg: "#8A5A00", bg: "#FFF3D6" },
-        overdue: { fg: "#B42318", bg: "#FDECEA" },
+        overdue: { fg: "#B42318", bg: "#FDECEA", hover: "#FBD9D5" },
       },
       // Type scale: page title 26/700, section 18/600, body 15/400, labels 13/500. Nothing below 13px.
       fontSize: {
@@ -27,8 +27,10 @@ const config: Config = {
         sans: ["var(--font-body)", "system-ui", "sans-serif"],
         heading: ["var(--font-heading)", "var(--font-body)", "system-ui", "sans-serif"],
       },
-      borderRadius: { card: "10px" },
-      boxShadow: { soft: "0 1px 2px rgba(16,24,40,0.04)" },
+      // One radius for controls (8px) and one for panels (12px).
+      borderRadius: { card: "8px", panel: "12px" },
+      // Shadows only on floating panels.
+      boxShadow: { float: "0 8px 24px rgba(16,24,40,0.12)" },
     },
   },
   plugins: [],
