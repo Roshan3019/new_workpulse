@@ -44,6 +44,7 @@ export const S = {
     dayDone: "No free time left today",
   },
   calendar: {
+    peopleCount: (n: number) => (n === 1 ? "1 person busy" : `${n} people busy`),
     title: "Calendar",
     assignOnDate: "Assign on this date",
     filterPerson: "Person",
@@ -90,7 +91,7 @@ export const S = {
     release: "Release hold",
     releaseHelp: "Removes the hold. Nothing else changes.",
     saving: "Saving…",
-    barAria: (label: string, time: string) => `Hold: ${label}, ${time}`,
+    barAria: (label: string, time: string) => `Hold: ${label} ${time}`,
     overHold: (label: string) => `Over a hold: ${label}`,
     noName: "Give the booking a name.",
     gone: "This hold is no longer there. Refresh to see the latest.",
@@ -173,7 +174,7 @@ export const S = {
     linkUrl: "https://",
   },
   status: { pending: "Pending", in_progress: "In progress", in_review: "In review", done: "Done", overdue: "Overdue" },
-  common: { save: "Save", cancel: "Cancel", loading: "Loading…", viewAs: "View as", admin: "Admin", member: "Member" },
+  common: { save: "Save", cancel: "Cancel", loading: "Loading…", viewAs: "View as", admin: "Admin", member: "Member", profileMenu: "Profile menu" },
   people: {
     closeInvite: "Close",
     role: "Role",

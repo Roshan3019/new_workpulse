@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useFocusTrap } from "@/components/use-focus-trap";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,8 @@ export function HoldDialog({ target, onClose }: { target: HoldTarget | null; onC
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, !!target);
 
   useEffect(() => {
     if (target) { setName(target.label); setError(null); }
@@ -60,7 +63,7 @@ export function HoldDialog({ target, onClose }: { target: HoldTarget | null; onC
   const time = fmtWallRange(current.startMin, current.endMin);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={S.holds.dialogTitle}>
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={S.holds.dialogTitle}>
       <div className="absolute inset-0 bg-black/30" onClick={() => !saving && onClose()} />
       <div className="relative w-full max-w-md rounded-t-panel border border-border bg-surface p-5 shadow-lg sm:rounded-panel">
         <header className="mb-4 flex items-start justify-between gap-3">

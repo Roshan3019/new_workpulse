@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFocusTrap } from "@/components/use-focus-trap";
 import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight, Check } from "lucide-react";
 import { useAssign, type AssignState } from "./assign-store";
@@ -28,6 +29,8 @@ function AssignPanelBody() {
   const problem = assignProblem(state, ws);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, state.open);
   // Admin: keep the time as a hold instead of a booking. Holds take one person and any title.
   async function pencilIn() {
     setSaving(true);
@@ -74,7 +77,7 @@ function AssignPanelBody() {
 
   if (!state.open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={S.assign.title}>
+    <div ref={dialogRef} className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={S.assign.title}>
       <div className="absolute inset-0 bg-black/30" onClick={close} />
       <div className="absolute inset-0 md:inset-y-0 md:left-auto md:right-0 md:w-[480px] bg-surface md:border-l border-border shadow-lg flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <header className="flex items-center justify-between px-5 h-14 border-b border-border">

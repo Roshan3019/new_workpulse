@@ -227,7 +227,7 @@ function TaskBar({ item, axis, nowDate, onTaskClick }: { item: TimelineItem; axi
   const overdue = item.task ? isOverdue(item.task, nowDate) : false;
   const timeLabel = fmtWallRange(item.startMin, item.endMin);
   const ariaLabel = [
-    `${item.label}, ${timeLabel}`,
+    `${item.label} ${timeLabel}`,
     client?.name,
     item.task ? (overdue ? S.status.overdue : S.status[item.task.status]) : null,
   ].filter(Boolean).join(", ");
@@ -237,7 +237,7 @@ function TaskBar({ item, axis, nowDate, onTaskClick }: { item: TimelineItem; axi
     <>
       {client && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: client.color }} />}
       <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium">{item.label}</span>
-      {duration >= 180 && <span aria-hidden="true" className="shrink-0 text-[13px] text-secondary tabular-nums">{timeLabel}</span>}
+      {duration >= 180 && <>{" "}<span aria-hidden="true" className="shrink-0 text-[13px] text-secondary tabular-nums">{timeLabel}</span></>}
     </>
   );
   const className = cn(

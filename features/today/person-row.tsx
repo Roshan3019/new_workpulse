@@ -146,7 +146,8 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
           const clientObj = b.task ? clients.find((c) => c.id === b.task!.clientId) : undefined;
           const overdue = b.task ? isOverdue(b.task, nowDate) : false;
           const timeLabel = fmtWallRange(b.startMin, b.endMin);
-          const label = hold ? S.holds.barAria(b.label, timeLabel) : `${b.label}, ${timeLabel}`;
+          // Visible text is "label time" for a wide box, so the name keeps that order (WCAG 2.5.3).
+          const label = hold ? S.holds.barAria(b.label, timeLabel) : `${b.label} ${timeLabel}`;
           const wide = widthPct(range, axis) >= 20;
           const className = cn(
             hold
@@ -164,7 +165,7 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
           const inner = (
             <>
               {clientObj && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: clientObj.color }} />}
-              <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium">{b.label}</span>
+              <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium">{b.label}</span>{" "}
               <span className={cn("shrink-0 tabular-nums text-[13px] text-secondary", wide ? "hidden sm:inline" : "hidden")}>{timeLabel}</span>
             </>
           );
