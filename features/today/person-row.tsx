@@ -14,9 +14,6 @@ import { isOverdue } from "@/lib/rules";
 import { cn } from "@/lib/cn";
 import type { PersonStatus } from "./status";
 
-/** Shared column template: name | now | timeline | assign. The header uses the same template. */
-export const TODAY_GRID = "md:grid-cols-[200px_200px_minmax(0,1fr)_96px]";
-
 export interface PersonRowProps {
   day: PersonDay;
   status: PersonStatus;
@@ -27,8 +24,8 @@ export interface PersonRowProps {
 }
 
 /**
- * One person on Today. Desktop: one 64px row on the shared time axis.
- * Phone: text only (no timeline), with the current status and next booking.
+ * One person on Today, as a card: name, status, and time in the header with Assign on the right,
+ * then one timeline on the shared time axis. Task boxes show their own time range.
  */
 export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: PersonRowProps) {
   const { clients } = useWorkspace();
@@ -45,34 +42,47 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
     ? { prefill: { personIds: [person.id], date: dateKey, start: toHHMM(nextFree.startMin), end: toHHMM(nextFree.endMin) } }
     : { prefill: { personIds: [person.id], date: dateKey } };
 
+  // Header line under the name: free hours, or the current task and when it ends.
+  const current = day.blocks.find((b) => b.startMin <= nowMin && b.endMin > nowMin);
+  const pill =
+    status.state === "free" ? { label: S.today.freeNow, cls: "bg-free-bg text-free-fg" }
+    : status.state === "working" ? { label: S.today.workingNow, cls: "bg-primary-soft text-primary-hover" }
+    : null;
+
   return (
-    <li
-      className={cn(
-        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-border px-4 py-3 last:border-b-0 md:h-16 md:gap-x-4 md:py-0 hover:bg-bg/60",
-        TODAY_GRID,
-      )}
-    >
-      {/* Name and, on phones, the status text */}
-      <div className="flex min-w-0 items-center gap-3">
-        <Avatar name={person.name} color={person.color} size={32} />
-        <div className="min-w-0">
-          <div className="truncate font-medium">{person.name}</div>
-          <div className="truncate text-[13px] text-secondary md:hidden">{status.summary}</div>
-          {status.next && <div className="truncate text-[13px] text-secondary md:hidden">{status.next}</div>}
-          {overdueCount > 0 && <div className="truncate text-[13px] text-overdue-fg">{S.today.overdueCount(overdueCount)}</div>}
+    <li className="card p-4 transition-colors duration-150 hover:border-primary/40">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar name={person.name} color={person.color} size={36} />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="truncate font-medium">{person.name}</span>
+              {pill && <span className={cn("rounded-full px-2.5 py-0.5 text-[13px] font-medium", pill.cls)}>{pill.label}</span>}
+              {overdueCount > 0 && <span className="text-[13px] text-overdue-fg">{S.today.overdueCount(overdueCount)}</span>}
+            </div>
+            <div className="mt-0.5 flex min-w-0 flex-wrap gap-x-2 text-[13px] text-secondary">
+              {status.state === "free" && <span className="tabular-nums">{S.today.freeHours(fmtWallRange(hhmmToMin(person.workStart), hhmmToMin(person.workEnd)))}</span>}
+              {status.state === "working" && current && (
+                <>
+                  <span className="truncate">{current.label}</span>
+                  <span className="tabular-nums">{S.today.untilTime(fmtWall(current.endMin))}</span>
+                </>
+              )}
+              {status.state !== "free" && status.state !== "working" && <span className="truncate">{status.summary}</span>}
+            </div>
+            {status.next && <div className="mt-0.5 truncate text-[13px] text-secondary">{status.next}</div>}
+          </div>
         </div>
+        <AssignButton {...assignProps} size="sm" variant="secondary" aria-label={`${S.today.assign}: ${person.name}`}>
+          {S.today.assign}
+        </AssignButton>
       </div>
 
-      {/* Now (desktop) */}
-      <div className="hidden min-w-0 md:block">
-        <div className="truncate text-sm">{status.summary}</div>
-      </div>
-
-      {/* Shared timeline (desktop) */}
-      <div className="relative hidden h-10 overflow-hidden rounded-md bg-bg md:block">
+      {/* Shared timeline */}
+      <div className="relative mt-3 h-12 overflow-hidden rounded-md border border-border bg-bg">
         <span className="sr-only">{S.today.timeline}</span>
         {ticks.map((t) => (
-          <span key={t} aria-hidden="true" className="absolute inset-y-0 w-px bg-border" style={{ left: `${positionPct(t, axis)}%` }} />
+          <span key={t} aria-hidden="true" className="absolute inset-y-0 w-px bg-border/70" style={{ left: `${positionPct(t, axis)}%` }} />
         ))}
 
         {/* Outside working hours (or a day off) */}
@@ -102,7 +112,7 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
               onClick={() => open({ personIds: [person.id], date: dateKey, start: toHHMM(f.startMin), end: toHHMM(f.endMin) })}
               aria-label={S.today.freeSegment(rangeLabel)}
               title={S.today.freeSegment(rangeLabel)}
-              className="absolute inset-y-1 overflow-hidden rounded bg-free-bg px-1.5 text-left hover:brightness-95"
+              className="absolute inset-y-1 overflow-hidden rounded bg-free-bg px-2 text-left transition-colors duration-150 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               style={style}
             >
               {widthPct(range, axis) >= 14 && <span className="block truncate text-[13px] font-medium text-free-fg">{S.today.free}</span>}
@@ -118,7 +128,7 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
           return (
             <span
               key={`unavail-${i}`}
-              className="absolute inset-y-1 flex items-center overflow-hidden rounded border border-warn-fg/30 bg-warn-bg px-1.5 text-warn-fg"
+              className="absolute inset-y-1 flex items-center overflow-hidden rounded border border-warn-fg/30 bg-warn-bg px-2 text-warn-fg"
               style={{ left: `${positionPct(range[0], axis)}%`, width: `${widthPct(range, axis)}%` }}
             >
               <span className="sr-only tabular-nums">{`${label} ${fmtWallRange(u.startMin, u.endMin)}`}</span>
@@ -127,15 +137,17 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
           );
         })}
 
-        {/* Task bars */}
+        {/* Task bars: name and time range, as on the calendar */}
         {day.blocks.map((b, i) => {
           const range = clippedRange(b.startMin, b.endMin, axis);
           if (!range) return null;
           const clientObj = b.task ? clients.find((c) => c.id === b.task!.clientId) : undefined;
           const overdue = b.task ? isOverdue(b.task, nowDate) : false;
-          const label = `${b.label}, ${fmtWallRange(b.startMin, b.endMin)}`;
+          const timeLabel = fmtWallRange(b.startMin, b.endMin);
+          const label = `${b.label}, ${timeLabel}`;
+          const wide = widthPct(range, axis) >= 20;
           const className = cn(
-            "absolute inset-y-1 flex items-center gap-1.5 overflow-hidden rounded border border-primary/25 bg-primary-soft px-1.5 text-ink",
+            "absolute inset-y-1 flex items-center gap-1.5 overflow-hidden rounded border border-primary/25 bg-primary-soft px-2 text-ink",
             overdue && "ring-1 ring-inset ring-overdue-fg/60",
           );
           const style = {
@@ -146,11 +158,16 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
           const inner = (
             <>
               {clientObj && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: clientObj.color }} />}
-              {widthPct(range, axis) >= 20 && <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium">{b.label}</span>}
+              {wide && (
+                <span className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px]">
+                  <span className="min-w-0 truncate font-medium">{b.label}</span>
+                  <span className="shrink-0 tabular-nums text-secondary">{timeLabel}</span>
+                </span>
+              )}
             </>
           );
           return b.task ? (
-            <button key={`block-${i}`} type="button" onClick={() => setOpenTask(b.task!)} aria-label={label} title={label} className={cn(className, "hover:border-primary/60")} style={style}>
+            <button key={`block-${i}`} type="button" onClick={() => setOpenTask(b.task!)} aria-label={label} title={label} className={cn(className, "transition-colors duration-150 hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary")} style={style}>
               {inner}
             </button>
           ) : (
@@ -162,40 +179,12 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
           <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-primary/80" style={{ left: `${positionPct(nowMin, axis)}%` }} />
         )}
       </div>
-
-      {/* Assign */}
-      <div className="flex justify-end">
-        <AssignButton {...assignProps} size="sm" variant="secondary" aria-label={`${S.today.assign}: ${person.name}`}>
-          {S.today.assign}
-        </AssignButton>
+      <div className="mt-1.5 flex justify-between text-[13px] text-secondary tabular-nums" aria-hidden="true">
+        <span>{fmtWall(axis.start)}</span>
+        <span>{fmtWall(axis.end)}</span>
       </div>
 
       {openTask && <TaskPanel task={openTask} onClose={() => setOpenTask(null)} />}
     </li>
-  );
-}
-
-/** Column titles and one hour header for every row. Desktop only. */
-export function TodayListHeader({ axis }: { axis: AxisRange }) {
-  const ticks: number[] = [];
-  for (let t = axis.start; t <= axis.end; t += 60) ticks.push(t);
-  return (
-    <div className={cn("hidden h-9 items-center gap-x-4 border-b border-border px-4 text-[13px] text-secondary md:grid", TODAY_GRID)}>
-      <span>{S.today.person}</span>
-      <span>{S.today.now}</span>
-      <div className="relative h-full" aria-hidden="true">
-        {ticks.map((t, i) => {
-          if (i % 2 !== 0) return null;
-          const last = t === axis.end;
-          const transform = i === 0 ? "translateX(0)" : last ? "translateX(-100%)" : "translateX(-50%)";
-          return (
-            <span key={t} className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap tabular-nums" style={{ left: `${positionPct(t, axis)}%`, transform }}>
-              {fmtWall(t)}
-            </span>
-          );
-        })}
-      </div>
-      <span className="sr-only">{S.today.assign}</span>
-    </div>
   );
 }

@@ -20,6 +20,8 @@ export const S = {
     assign: "Assign",
     freeUntil: (t: string) => `Free until ${t}`,
     freeFrom: (t: string) => `Free from ${t}`,
+    freeHours: (range: string) => `Free ${range}`,
+    untilTime: (t: string) => `until ${t}`,
     workingOn: (task: string, t: string) => `Working: ${task} until ${t}`,
     nextBooking: (task: string, t: string) => `Next: ${task} at ${t}`,
     emptyFree: "Nobody is free right now. Check the calendar for later today.",

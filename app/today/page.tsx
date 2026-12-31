@@ -8,7 +8,7 @@ import { S } from "@/lib/strings";
 import { useWorkspace } from "@/lib/data/workspace-context";
 import { buildDay } from "@/features/schedule/day";
 import { personStatus } from "@/features/today/status";
-import { PersonRow, TodayListHeader } from "@/features/today/person-row";
+import { PersonRow } from "@/features/today/person-row";
 import { InsightCharts } from "@/features/today/insight-charts";
 import { axisRangeForDays } from "@/features/calendar/gantt-layout";
 import { isOverdue, schedulablePeople } from "@/lib/rules";
@@ -121,9 +121,7 @@ export default function TodayPage() {
         ) : visible.length === 0 ? (
           <EmptyList text={filter ? emptyText[filter] : S.today.noPeople} />
         ) : (
-          <div className="card overflow-hidden">
-            <TodayListHeader axis={axis} />
-            <ul aria-label={S.today.title}>
+          <ul aria-label={S.today.title} className="space-y-3">
               {visible.map((r) => (
                 <PersonRow
                   key={r.day.person.id}
@@ -135,11 +133,10 @@ export default function TodayPage() {
                   axis={axis}
                 />
               ))}
-            </ul>
-          </div>
+          </ul>
         )}
         {active.length > 0 && visible.length > 0 && (
-          <p className="mt-2 hidden text-xs text-secondary md:block">{S.today.timelineHint}</p>
+          <p className="mt-3 text-xs text-secondary">{S.today.timelineHint}</p>
         )}
       </div>
 
