@@ -36,7 +36,7 @@ const task = (id: string, title = `Task ${id}`): Task => ({
   dueAt: null, assigneeIds: [], teamId: null, createdBy: "p1", updatedAt: "",
 });
 const block = (id: string, personId: string, taskId: string, dateKey: string, start: string, end: string, endKey = dateKey): WorkBlock => ({
-  id, personId, taskId, startsAt: wallToISO(dateKey, start), endsAt: wallToISO(endKey, end),
+  id, personId, taskId, startsAt: wallToISO(dateKey, start), endsAt: wallToISO(endKey, end), isHold: false, holdLabel: null,
 });
 const leave = (id: string, personId: string, startsAt: string, endsAt: string): Unavailability => ({
   id, personId, kind: "leave", startsAt, endsAt, approval: "approved", note: "",

@@ -19,6 +19,8 @@ These rules are the contract for every phase. If a feature idea conflicts with a
 - Time picking is in **15-minute steps**.
 - **Overdue is calculated, never stored** (past due + not done).
 - **Free time = working hours − scheduled blocks − approved leave − busy − holidays.** Nothing else counts.
+- **Find a time** (Assign panel, When step): suggests up to 3 earliest continuous free slots of the chosen length, across chosen or all schedulable people. It searches from now to the due date's end, or 14 days when there is no due date. It uses the same free-time rules as above, starts on 15-minute steps, and never joins two free gaps. Selecting a suggestion only fills person, date, and times; the user still confirms.
+- **Hold (pencil-in)**: admins can keep a time for one person without booking it (Assign panel, Who step, "Pencil in as hold"). Holds show as a dashed outline on Today and Calendar, and only admins can see them (enforced by RLS). A hold is never busy: it does not block bookings, Free now, or Find a time, which marks a slot "over a hold" instead. Holds may overlap each other. Overlapping approved leave or a booking is refused. Confirming a hold creates a task with the same time; releasing removes the hold. Holds send no reminders.
 - **One person cannot have two overlapping work blocks.** Conflicts are explained in plain words ("Sara is On leave …", "Dev is working on X 1:00–4:00 PM").
 - In the Assign panel, people who are free for the exact requested window come first.
 - Never cache across tenants (Phase 2 multi-tenancy).

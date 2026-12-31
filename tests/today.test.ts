@@ -10,6 +10,7 @@ function day(overrides: Partial<PersonDay> = {}): PersonDay {
   return {
     person: { id: "p", name: "Dev", email: "", role: "member", active: true, membershipId: "m", teamIds: [], workingDays: [1, 2, 3, 4, 5, 6], workStart: "09:00", workEnd: "18:00", color: "#000" },
     dateKey,
+    holds: [],
     isHoliday: false,
     isWorkingDay: true,
     items: [],

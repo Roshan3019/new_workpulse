@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { HoldDialog, type HoldTarget } from "@/features/holds/hold-dialog";
 import type { Task } from "@/lib/types";
 import type { PersonDay } from "@/features/schedule/day";
 import { Avatar } from "@/components/ui/avatar";
@@ -28,8 +29,9 @@ export interface PersonRowProps {
  * then one timeline on the shared time axis. Task boxes show their own time range.
  */
 export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: PersonRowProps) {
-  const { clients } = useWorkspace();
+  const { clients, isAdmin } = useWorkspace();
   const [openTask, setOpenTask] = useState<Task | null>(null);
+  const [openHold, setOpenHold] = useState<HoldTarget | null>(null);
   const { open } = useAssign();
   const { person } = day;
   const nowDate = new Date();
@@ -137,17 +139,20 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
           );
         })}
 
-        {/* Task bars: name and time range, as on the calendar */}
-        {day.blocks.map((b, i) => {
+        {/* Task bars: name and time range, as on the calendar. Holds are dashed; admins can open them. */}
+        {[...day.blocks.map((item) => ({ item, hold: false })), ...day.holds.map((item) => ({ item, hold: true }))].map(({ item: b, hold }, i) => {
           const range = clippedRange(b.startMin, b.endMin, axis);
           if (!range) return null;
           const clientObj = b.task ? clients.find((c) => c.id === b.task!.clientId) : undefined;
           const overdue = b.task ? isOverdue(b.task, nowDate) : false;
           const timeLabel = fmtWallRange(b.startMin, b.endMin);
-          const label = `${b.label}, ${timeLabel}`;
+          // Visible text is "label time" for a wide box, so the name keeps that order (WCAG 2.5.3).
+          const label = hold ? S.holds.barAria(b.label, timeLabel) : `${b.label} ${timeLabel}`;
           const wide = widthPct(range, axis) >= 20;
           const className = cn(
-            "absolute inset-y-1 flex items-center gap-1.5 overflow-hidden rounded border border-primary/25 bg-primary-soft px-2 text-ink",
+            hold
+              ? "absolute inset-y-1 flex items-center gap-1.5 overflow-hidden rounded border border-dashed border-primary bg-transparent px-2 text-primary"
+              : "absolute inset-y-1 flex items-center gap-1.5 overflow-hidden rounded border border-primary/25 bg-primary-soft px-2 text-ink",
             overdue && "ring-1 ring-inset ring-overdue-fg/60",
           );
           const style = {
@@ -155,24 +160,43 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
             width: `${widthPct(range, axis)}%`,
             ...(clientObj ? { borderLeft: `4px solid ${clientObj.color}` } : {}),
           };
+          // Phones: the name is in the box and the time sits just outside it (a box cannot fit both).
+          // Desktop: name and time share the box when it is wide enough; narrow boxes get the outside time.
           const inner = (
             <>
               {clientObj && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: clientObj.color }} />}
-              {wide && (
-                <span className="flex min-w-0 flex-1 items-center gap-2 text-left text-[13px]">
-                  <span className="min-w-0 truncate font-medium">{b.label}</span>
-                  <span className="shrink-0 tabular-nums text-secondary">{timeLabel}</span>
-                </span>
-              )}
+              <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium">{b.label}</span>{" "}
+              <span className={cn("shrink-0 tabular-nums text-[13px] text-secondary", wide ? "hidden sm:inline" : "hidden")}>{timeLabel}</span>
             </>
           );
-          return b.task ? (
-            <button key={`block-${i}`} type="button" onClick={() => setOpenTask(b.task!)} aria-label={label} title={label} className={cn(className, "transition-colors duration-150 hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary")} style={style}>
+          const startPct = positionPct(range[0], axis);
+          const endPct = startPct + widthPct(range, axis);
+          const outside = (
+            <span
+              aria-hidden="true"
+              className={cn("pointer-events-none absolute inset-y-1 flex items-center whitespace-nowrap text-[11px] tabular-nums text-secondary sm:text-[13px]", wide && "sm:hidden")}
+              style={endPct < 70 ? { left: `${endPct + 0.8}%` } : { right: `${100 - startPct + 0.8}%`, justifyContent: "flex-end" }}
+            >
+              {timeLabel}
+            </span>
+          );
+          const openable = b.task ? true : hold && isAdmin;
+          const box = openable ? (
+            <button
+              key={`block-${i}`}
+              type="button"
+              onClick={() => (b.task ? setOpenTask(b.task) : setOpenHold({ holdId: b.holdId!, label: b.label, personName: person.name, startMin: b.startMin, endMin: b.endMin }))}
+              aria-label={label}
+              title={label}
+              className={cn(className, "transition-colors duration-150 hover:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary")}
+              style={style}
+            >
               {inner}
             </button>
           ) : (
             <span key={`block-${i}`} aria-label={label} className={className} style={style}>{inner}</span>
           );
+          return <Fragment key={`block-${i}`}>{box}{outside}</Fragment>;
         })}
 
         {working && !day.leaveToday && nowMin >= axis.start && nowMin <= axis.end && (
@@ -185,6 +209,7 @@ export function PersonRow({ day, status, overdueCount, dateKey, nowMin, axis }: 
       </div>
 
       {openTask && <TaskPanel task={openTask} onClose={() => setOpenTask(null)} />}
+      <HoldDialog target={openHold} onClose={() => setOpenHold(null)} />
     </li>
   );
 }

@@ -1,14 +1,15 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFocusTrap } from "@/components/use-focus-trap";
 import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight, Check } from "lucide-react";
 import { useAssign, type AssignState } from "./assign-store";
 import { Button } from "@/components/ui/button";
 import { S } from "@/lib/strings";
 import { useWorkspace, useWorkspaceContext } from "@/lib/data/workspace-context";
-import { createTaskFromAssign } from "@/lib/data/mutations";
-import { bookingSpan, busyFor, rankPeople, scheduleProblem, schedulablePeople, validateBooking, type ConflictKind, type Span } from "@/lib/rules";
-import { endAfter, fmtWallRange, hhmmToMin, todayKey } from "@/lib/time";
+import { createHold, createTaskFromAssign } from "@/lib/data/mutations";
+import { bookingSpan, busyFor, dayBounds, DAY_MS, findSlots, holdsFor, minutesInDay, rankPeople, scheduleProblem, schedulablePeople, toHHMM, validateBooking, type ConflictKind, type FoundSlot, type Span } from "@/lib/rules";
+import { endAfter, fmtClockRange, fmtWallRange, hhmmToMin, istMidnightMs, TZ, todayKey } from "@/lib/time";
 import type { Holiday, Person, Task, Unavailability, WorkBlock } from "@/lib/types";
 import { cn } from "@/lib/cn";
 
@@ -28,6 +29,26 @@ function AssignPanelBody() {
   const problem = assignProblem(state, ws);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, state.open);
+  // Admin: keep the time as a hold instead of a booking. Holds take one person and any title.
+  async function pencilIn() {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await createHold(
+        { supabase: ws.supabase, studioId: ws.studioId, userId: ws.me.userId },
+        { personId: state.personIds[0], dateKey: state.date, start: state.start, end: state.end, label: state.title }
+      );
+      await ws.refresh();
+      close();
+      reset();
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : S.holds.gone);
+    } finally {
+      setSaving(false);
+    }
+  }
   async function create() {
     setSaving(true);
     setSaveError(null);
@@ -56,7 +77,7 @@ function AssignPanelBody() {
 
   if (!state.open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={S.assign.title}>
+    <div ref={dialogRef} className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={S.assign.title}>
       <div className="absolute inset-0 bg-black/30" onClick={close} />
       <div className="absolute inset-0 md:inset-y-0 md:left-auto md:right-0 md:w-[480px] bg-surface md:border-l border-border shadow-lg flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <header className="flex items-center justify-between px-5 h-14 border-b border-border">
@@ -80,9 +101,16 @@ function AssignPanelBody() {
               {S.assign.next} <ChevronRight size={16} />
             </Button>
           ) : (
-            <Button size="sm" onClick={create} disabled={saving || !state.title.trim() || problem !== null}>
-              <Check size={16} /> {S.assign.create}
-            </Button>
+            <div className="flex items-center gap-2">
+              {ws.isAdmin && state.personIds.length === 1 && (
+                <Button variant="secondary" size="sm" onClick={pencilIn} disabled={saving || !state.title.trim()} title={S.holds.pencilInHelp}>
+                  {S.holds.pencilIn}
+                </Button>
+              )}
+              <Button size="sm" onClick={create} disabled={saving || !state.title.trim() || problem !== null}>
+                <Check size={16} /> {S.assign.create}
+              </Button>
+            </div>
           )}
         </footer>
       </div>
@@ -200,6 +228,7 @@ function StepWhen() {
       <Field label={S.assign.dateLabel}>
         <input type="date" className={inputCls} value={state.date} onChange={(e) => setState({ date: e.target.value })} />
       </Field>
+      <FindTime durationMin={activeDuration} />
       <Field label={S.assign.hoursLabel}>
         <div className="flex flex-wrap gap-2">
           {HOUR_OPTIONS.map((h) => (
@@ -231,6 +260,96 @@ function StepWhen() {
         <input type="checkbox" className="h-5 w-5" checked={state.scheduleLater} onChange={(e) => setState({ scheduleLater: e.target.checked })} />
         <span className="text-sm">{S.assign.scheduleLater}</span>
       </label>
+    </div>
+  );
+}
+
+const dayFmt = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" });
+const dayLongFmt = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "short" });
+const hoursText = (min: number) => S.assign.hoursUnit(String(min / 60));
+
+/** Searches the earliest free slot of the chosen length. Filling the form is a suggestion; the user still confirms. */
+function FindTime({ durationMin }: { durationMin: number }) {
+  const { state, setState } = useAssign();
+  const { people: allPeople, tasks, workBlocks, unavailability, holidays } = useWorkspace();
+  const [personId, setPersonId] = useState("");
+  const [results, setResults] = useState<FoundSlot[] | null>(null);
+
+  // Results belong to the inputs they were found for; a change clears them.
+  useEffect(() => { setResults(null); }, [durationMin, state.dueDate, personId]);
+
+  function search() {
+    const fromMs = Date.now();
+    const untilMs = state.dueDate ? dayBounds(state.dueDate).end : fromMs + 14 * DAY_MS;
+    const busyCache = new Map<string, ReturnType<typeof busyFor>>();
+    const found = findSlots({
+      people: allPeople,
+      personIds: personId ? [personId] : [],
+      holidayKeys: new Set(holidays.map((h) => h.date)),
+      busyFor: (pid, dateKey) => {
+        const key = `${pid}|${dateKey}`;
+        let hit = busyCache.get(key);
+        if (!hit) { hit = busyFor(pid, dateKey, workBlocks, unavailability, tasks); busyCache.set(key, hit); }
+        return hit;
+      },
+      holdsFor: (pid, dateKey) => holdsFor(pid, dateKey, workBlocks),
+      fromMs,
+      untilMs,
+      durationMs: durationMin * 60_000,
+    });
+    setResults(found);
+  }
+
+  function choose(slot: FoundSlot) {
+    const startMin = minutesInDay(slot.start, slot.dateKey);
+    const endMin = minutesInDay(slot.end, slot.dateKey);
+    setState({ date: slot.dateKey, start: toHHMM(startMin), end: toHHMM(endMin), personIds: [slot.personId] });
+  }
+
+  const noSlotWhen = state.dueDate ? S.assign.beforeDate(dayLongFmt.format(new Date(istMidnightMs(state.dueDate) + 12 * 3_600_000))) : S.assign.inNextTwoWeeks;
+
+  return (
+    <div className="card p-4 space-y-3">
+      <div>
+        <p className="label">{S.assign.findTime}</p>
+        <p className="hint mt-1">{S.assign.findTimeHelp}</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <Field label={S.assign.findPerson}>
+          <select className={inputCls} value={personId} onChange={(e) => setPersonId(e.target.value)}>
+            <option value="">{S.assign.anyone}</option>
+            {schedulablePeople(allPeople).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </Field>
+        <Button variant="secondary" size="md" onClick={search}>{S.assign.findButton}</Button>
+      </div>
+      {results && results.length === 0 && (
+        <p role="status" className="text-[13px] text-warn-fg bg-warn-bg rounded-card px-3 py-2">
+          {S.assign.noSlot(hoursText(durationMin), noSlotWhen)}
+        </p>
+      )}
+      {results && results.length > 0 && (
+        <div>
+          <p className="label mb-2">{S.assign.earliestSlots}</p>
+          <ul className="space-y-2" aria-label={S.assign.earliestSlots}>
+            {results.map((slot) => {
+              const label = `${slot.personName}, ${dayFmt.format(new Date(istMidnightMs(slot.dateKey) + 12 * 3_600_000))}, ${fmtClockRange(minutesInDay(slot.start, slot.dateKey), minutesInDay(slot.end, slot.dateKey))}`;
+              return (
+                <li key={`${slot.personId}-${slot.start}`}>
+                  <button
+                    type="button"
+                    onClick={() => choose(slot)}
+                    className="w-full min-h-[44px] text-left rounded-card border border-border bg-surface px-4 py-2 text-sm transition-colors duration-150 hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {label}
+                    {slot.overHold && <span className="mt-0.5 block text-[13px] text-secondary">{S.holds.overHold(slot.overHold)}</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

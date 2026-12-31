@@ -141,13 +141,16 @@ function TaskRows({
               type="button"
               onClick={() => onOpen(t)}
               className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-bg"
-              aria-label={`${t.title}, ${clientObj?.name ?? S.tasks.noClient}, ${assignees.map((a) => a.name).join(", ") || S.tasks.unassigned}, ${when}${isOverdue(t, now) ? `, ${S.tasks.overdue}` : ""}`}
             >
               {clientObj && <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: clientObj.color }} aria-hidden="true" />}
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{t.title}</div>
-                <div className="hint truncate">
-                  {clientObj?.name ?? S.tasks.noClient} · {assignees.map((a) => a.name).join(", ") || S.tasks.unassigned} · {when}
+                {/* Separate items, not dot-joined: the row's name is its visible text. */}
+                <div className="hint flex min-w-0 flex-wrap gap-x-3">
+                  <span>{clientObj?.name ?? S.tasks.noClient}</span>
+                  <span>{assignees.map((a) => a.name).join(", ") || S.tasks.unassigned}</span>
+                  <span>{when}</span>
+                  {isOverdue(t, now) && <span className="font-medium text-overdue-fg">{S.tasks.overdue}</span>}
                 </div>
               </div>
               <ChevronRight size={18} className="shrink-0 text-secondary" aria-hidden="true" />

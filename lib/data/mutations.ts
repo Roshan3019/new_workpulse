@@ -97,6 +97,33 @@ export async function setTaskSchedule(ctx: CreateTaskContext, taskId: string, in
   if (error) throw new Error(error.message);
 }
 
+/** Admin: pencil in a hold for one person. The database refuses clashes with bookings and approved leave. */
+export async function createHold(
+  ctx: CreateTaskContext,
+  input: { personId: string; dateKey: string; start: string; end: string; label: string }
+): Promise<void> {
+  const { error } = await ctx.supabase.rpc("create_hold", {
+    p_studio_id: ctx.studioId,
+    p_person_id: input.personId,
+    p_start: wallToISO(input.dateKey, input.start),
+    p_end: wallToISO(input.dateKey, input.end),
+    p_label: input.label.trim(),
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Admin: turn a hold into a real task at the same time. If the time is taken, the hold stays. */
+export async function confirmHold(ctx: CreateTaskContext, holdId: string, title: string): Promise<void> {
+  const { error } = await ctx.supabase.rpc("confirm_hold", { p_hold_id: holdId, p_title: title.trim() });
+  if (error) throw new Error(error.message);
+}
+
+/** Admin: remove a hold. Nothing else changes. */
+export async function releaseHold(ctx: CreateTaskContext, holdId: string): Promise<void> {
+  const { error } = await ctx.supabase.rpc("release_hold", { p_hold_id: holdId });
+  if (error) throw new Error(error.message);
+}
+
 /** Cancels a task's booking; the task stays and is unassigned. */
 export async function clearTaskSchedule(ctx: CreateTaskContext, taskId: string): Promise<void> {
   const { error } = await ctx.supabase.rpc("clear_task_schedule", { p_task_id: taskId });

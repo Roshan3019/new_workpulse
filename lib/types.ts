@@ -37,10 +37,14 @@ export interface Task {
 
 export interface WorkBlock {
   id: string;
-  taskId: string;
+  /** Null for a hold, which has no task until it is confirmed. */
+  taskId: string | null;
   personId: string;
   startsAt: string; // ISO
   endsAt: string; // ISO
+  /** A hold (pencil-in): tentative, shown dashed, never busy. Only admins can see holds. */
+  isHold: boolean;
+  holdLabel: string | null;
 }
 
 export interface Unavailability {

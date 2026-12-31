@@ -11,10 +11,12 @@ import { schedulablePeople } from "@/lib/rules";
 import { DayGantt } from "@/features/calendar/day-gantt";
 import { DayList } from "@/features/calendar/day-list";
 import { TaskPanel } from "@/features/tasks/task-panel";
-import { monthGrid, todayKey } from "@/lib/time";
+import { istMidnightMs, monthGrid, TZ, todayKey } from "@/lib/time";
 import { AssignButton } from "@/features/assign/assign-button";
 import { cn } from "@/lib/cn";
 import type { Task } from "@/lib/types";
+
+const longDateFmt = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -64,22 +66,23 @@ export default function CalendarPage() {
                   key={dateKey}
                   onClick={() => setSelected(dateKey)}
                   aria-pressed={isSelected}
-                  aria-label={`${dateKey}${holiday ? `, ${holiday.name}` : ""}`}
                   className={cn(
                     "relative flex flex-col items-center justify-center gap-1 rounded-card py-2 text-sm min-h-[64px] touch-target",
-                    !inMonth && "opacity-40",
+                    !inMonth && "text-secondary",
                     isSelected ? "bg-primary-soft text-primary ring-1 ring-primary" : "hover:bg-bg",
                     isToday && !isSelected && "font-semibold text-primary"
                   )}
                 >
-                  <span>{Number(dateKey.slice(8, 10))}</span>
+                  {/* The name is the readable date (with holiday and busy count); the number is shown. */}
+                  <span className="sr-only">{`${longDateFmt.format(new Date(istMidnightMs(dateKey) + 12 * 3_600_000))}${holiday ? `, ${holiday.name}` : ""}${dayPeople.length ? `, ${S.calendar.peopleCount(dayPeople.length)}` : ""}`}</span>
+                  <span aria-hidden="true">{Number(dateKey.slice(8, 10))}</span>
                   {holiday && <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-warn-fg" aria-hidden title={holiday.name} />}
-                  <span className="hidden sm:flex items-center">
+                  {/* Avatars and dots are decorative: the button's name already says how many people are busy. */}
+                  <span aria-hidden="true" className="hidden sm:flex items-center">
                     {avatars.length > 0 ? <AvatarStack people={avatars.map((d) => d.person)} max={3} size={20} /> : null}
                     {extra > 0 && <span className="text-xs text-secondary tabular-nums ml-1">{S.calendar.more(extra)}</span>}
                   </span>
-                  {/* Phone dots */}
-                  <span className="sm:hidden flex gap-0.5">{dayPeople.slice(0, 3).map((d) => <span key={d.person.id} className="h-1.5 w-1.5 rounded-full" style={{ background: d.person.color }} />)}</span>
+                  <span aria-hidden="true" className="sm:hidden flex gap-0.5">{dayPeople.slice(0, 3).map((d) => <span key={d.person.id} className="h-1.5 w-1.5 rounded-full" style={{ background: d.person.color }} />)}</span>
                 </button>
               );
             })}

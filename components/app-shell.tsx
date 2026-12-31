@@ -86,8 +86,9 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
         </div>
         <div className="flex items-center gap-1">
           <NotificationsBell placement="down" />
-          <Button variant="ghost" size="sm" onClick={() => setProfileOpen((v) => !v)} aria-expanded={profileOpen} aria-label="Profile menu">
-            <Avatar name={meName || "?"} color={meColor} size={28} />
+          <Button variant="ghost" size="sm" onClick={() => setProfileOpen((v) => !v)} aria-expanded={profileOpen}>
+            <span aria-hidden="true"><Avatar name={meName || "?"} color={meColor} size={28} /></span>
+            <span className="sr-only">{meName ? `${S.common.profileMenu}, ${meName}` : S.common.profileMenu}</span>
           </Button>
         </div>
       </header>
