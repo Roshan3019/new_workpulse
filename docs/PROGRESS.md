@@ -9,8 +9,8 @@ Last updated: 2026-12-31 (after PR #7, merge `7d986a6` on `main`).
 | Phase 1 — Prototype | Built, verified; awaiting approval | Yes | n/a |
 | Phase 2 — Database, login, people | Complete; approved | Yes | Migrations 1–6 applied (`phase2_*`) |
 | Phase 3 — Scheduling on live data | Built, verified; awaiting approval | Yes | Applied (`phase3_scheduling`) |
-| Phase 4 — Daily work | Merged (PR #3); approval not recorded in repo | Yes | Applied (`phase4_daily_work`) |
-| Phase 5 — Reminders | Merged (PR #5); approval not recorded in repo | Yes | Applied; sender deployed, cron scheduled |
+| Phase 4 — Daily work | Complete; approved | Yes | Applied (`phase4_daily_work`) |
+| Phase 5 — Reminders | Complete; approved | Yes | Applied; sender deployed, cron scheduled |
 | Redesign Steps 1–5 | Built; Step 5 verified on sample data only | Yes (PR #6, PR #7) | n/a |
 | Feature 1 — Find a time | Built; awaiting approval | Yes | n/a |
 | Feature 2 — Holds (pencil-in) | Built; verified by tests, not yet on live data | Yes (PR #7) | Applied (`20261231154114_holds`) |
@@ -55,13 +55,13 @@ Status: built and verified; awaiting approval before Phase 2 (Phase 2 has since 
 - Verified: 49 unit tests at the time; `phase3_scheduling.sql` passes.
 - Data cleanup: two overlapping demo blocks for one person removed (25 → 24 blocks).
 
-## Phase 4 — Daily work (merged, PR #3)
+## Phase 4 — Daily work (complete, approved; PR #3)
 
 - Notifications, member review flow (members send work for review), leave clash warning for admins.
 - Database: `20261230100000_phase4_daily_work`, including `leave_clashes`. Verified: `phase4_daily_work.sql` passes.
 - Manual E2E workflow for the daily-work flow (needs secrets); the check reads the database for the saved status.
 
-## Phase 5 — Reminders (merged, PR #5)
+## Phase 5 — Reminders (complete, approved; PR #5)
 
 - Outbox table and `enqueue_due_reminders`; reminders are rebuilt when a schedule changes.
 - Sender: edge function `send-reminders` is active in production (deployed, `verify_jwt` off, checks its own secret header). A cron job (`send-reminders`, every 5 minutes) is scheduled, and its secret is in Vault.
@@ -123,7 +123,7 @@ Status: built and verified; awaiting approval before Phase 2 (Phase 2 has since 
 - **Live verification:** Step 5 and holds have not been checked on the live app or with real data. Settings and People need a signed-in session.
 - **Reminder sender:** confirm `REMINDER_FROM` uses a verified sending domain before real reminders go out. Update `SETUP.md` to reflect what has been run.
 - **Sandbox access:** the development sandbox cannot reach the Supabase project or the Vercel deployments. Browser checks against live data need that access or a run on a developer machine.
-- **Approvals:** Phases 1, 3, 4, 5 and Features 1 and 2 need the client's approval to be recorded here.
+- **Approvals:** Phases 1 and 3 and Features 1 and 2 still need the client's approval to be recorded here. Phases 2, 4 and 5 are approved.
 
 ## Change log (recent)
 
