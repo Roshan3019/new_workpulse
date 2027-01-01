@@ -103,6 +103,26 @@
     </tbody>
   </table>
 
+  <h2>360px width (smallest phone)</h2>
+  <div class="grid">
+    <figure><img src="../screenshots/step3-calendar-tasks-myday/calendar-360.png" alt="Calendar full page at 360px"><figcaption>Calendar at 360px — no sideways scroll; the phone day list keeps its time column</figcaption></figure>
+    <figure><img src="../screenshots/step3-calendar-tasks-myday/tasks-360.png" alt="Tasks at 360px"><figcaption>Tasks at 360px — four tabs, labels fit on two lines</figcaption></figure>
+    <figure><img src="../screenshots/step3-calendar-tasks-myday/today-assign-360.png" alt="Assign drawer at 360px"><figcaption>Assign drawer at 360px — fields keep their 48px height</figcaption></figure>
+  </div>
+
+  <h2>Review loop (skills/premium-ui/SKILL.md §Review loop)</h2>
+  <table>
+    <thead><tr><th>Criterion</th><th>Score</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Hierarchy</td><td>4</td><td>One 28px title and one primary action per screen; Calendar puts the month first and the selected day below it; Tasks keeps the status tabs as the loudest list control; My Day leads with the hero task at 28px</td></tr>
+      <tr><td>Spacing</td><td>4</td><td>Zero off-grid padding, margin or gap on all six screen widths; card padding 24, between cards 24, inside groups 4–16</td></tr>
+      <tr><td>Type</td><td>4</td><td>Only 28 / 20 / 16 / 13; the 30px My Day hero and the 13.68px Calendar labels are gone; times and counts use tabular figures</td></tr>
+      <tr><td>Contrast</td><td>4</td><td>AA on every pair in use: ink 17.8, secondary 6.1 (5.8 on the page background), primary 5.5, white on primary 5.5, free 5.5, warn 5.4, overdue 5.8 — measured with glass and glow in place</td></tr>
+      <tr><td>Phone layout</td><td>4</td><td>48px controls, 360px checked with no sideways scroll; the day list fits its time column and label at 360px</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Round 1 found and fixed: 12px top/bottom padding on task rows, 2px gaps in the phone date dots and tab labels, 56px-tall task rows (now 56 genuine), a 6px stray select height on the Tasks filters (now 40), 42px tab heights on desktop, 16px/24px icon-only controls (bell, profile, drawer closes), a 12px sidebar name wrap and a 42px "Sign out" link. Keyboard walk: focus order is sidebar → shell → page, every stop has a 2px primary ring with a 2px offset, and no focus stop is smaller than 40px. Round 2 found nothing below 4.</p>
+
   <h2>What did not change</h2>
   <p>No route, layout, navigation, label, colour, font family or data change. The month grid, day timeline, phone day list, status tabs, Overdue section, hero task logic and the Assign three-step flow all behave exactly as before. Shared fixes that reached other screens: icon-only buttons (task panel close, hold dialog close, notification bell, profile button) now follow the same 40px / 48px control size, and the sidebar "Sign out" link is a full-size target.</p>
 
