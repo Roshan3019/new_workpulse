@@ -53,8 +53,8 @@
 
 @layer components {
   .card { @apply bg-surface border border-border rounded-panel; }
-  /* Touch targets stay at least 44px, per AGENTS.md accessibility rules. */
-  .touch-target { @apply min-h-[44px] min-w-[44px]; }
+  /* Icon-only controls: 40px on desktop, 48px on phones (SKILL.md control heights). */
+  .touch-target { @apply min-h-10 min-w-10 max-md:min-h-12 max-md:min-w-12; }
   /* Label: caption size, quiet, no uppercase tracking (SKILL.md "Keep out"). */
   .label { @apply text-caption font-medium text-ink; }
   .hint { @apply text-caption text-secondary; }

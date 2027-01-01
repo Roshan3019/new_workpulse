@@ -125,7 +125,7 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
               {task.needsReview && <Badge status="neutral" label={S.assign.needsReviewLabel} />}
             </div>
           </div>
-          <button onClick={onClose} className="touch-target inline-flex items-center justify-center rounded-card text-secondary hover:bg-bg" aria-label={S.taskPanel.close}><X size={20} /></button>
+          <button onClick={onClose} className="touch-target inline-flex items-center justify-center rounded-card text-secondary hover:bg-bg" aria-label={S.taskPanel.close}><X size={20} aria-hidden="true" /></button>
         </header>
 
         {canSetStatus && (

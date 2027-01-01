@@ -52,20 +52,20 @@ export default function TasksPage() {
         <AssignButton />
       </PageHeader>
 
-      <div className="mt-4 flex flex-col gap-3 md:flex-row md:items-center">
-        <input className="h-11 rounded-card border border-border px-3 text-base md:text-sm md:w-64" placeholder={S.tasks.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={S.tasks.search} />
-        <select className="h-11 rounded-card border border-border px-3 text-base md:text-sm" value={person} onChange={(e) => setPerson(e.target.value)} aria-label={S.tasks.person}>
+      <div className="mt-6 flex flex-col gap-4 md:flex-row md:items-center">
+        <input className="h-control rounded-card border border-border bg-surface px-4 text-body md:w-64 max-md:min-h-12" placeholder={S.tasks.search} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={S.tasks.search} />
+        <select className="h-control rounded-card border border-border bg-surface px-4 text-body max-md:min-h-12" value={person} onChange={(e) => setPerson(e.target.value)} aria-label={S.tasks.person}>
           <option value="all">{S.tasks.all} · {S.tasks.person}</option>
           {schedulablePeople(people).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <select className="h-11 rounded-card border border-border px-3 text-base md:text-sm" value={client} onChange={(e) => setClient(e.target.value)} aria-label={S.tasks.client}>
+        <select className="h-control rounded-card border border-border bg-surface px-4 text-body max-md:min-h-12" value={client} onChange={(e) => setClient(e.target.value)} aria-label={S.tasks.client}>
           <option value="all">{S.tasks.all} · {S.tasks.client}</option>
           {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>
 
       {/* All four status tabs fit a 360px screen: equal columns, labels wrap if needed. */}
-      <div className="mt-4 grid grid-cols-4 border-b border-border" role="tablist" aria-label={S.tasks.title}>
+      <div className="mt-6 grid grid-cols-4 border-b border-border" role="tablist" aria-label={S.tasks.title}>
         {TABS.map((t, i) => {
           const active = tab === t;
           return (
@@ -80,7 +80,7 @@ export default function TasksPage() {
               onClick={() => setTab(t)}
               onKeyDown={(e) => onTabKey(e, i)}
               className={cn(
-                "flex min-h-[44px] flex-col items-center justify-center gap-0.5 border-b-2 px-1 py-2 text-center text-[13px] font-medium leading-tight transition-colors duration-150 md:flex-row md:gap-2 md:px-4 md:text-sm",
+                "flex min-h-12 flex-col items-center justify-center gap-1 border-b-2 px-1 py-2 text-center text-caption font-medium leading-tight transition-colors duration-150 md:min-h-10 md:flex-row md:gap-2 md:px-4 md:py-0 md:text-body",
                 active ? "border-primary text-primary" : "border-transparent text-secondary hover:text-ink",
               )}
             >
@@ -92,17 +92,17 @@ export default function TasksPage() {
       </div>
 
       {overdue.length > 0 && (
-        <section className="mt-4" aria-labelledby="overdue-heading">
-          <h2 id="overdue-heading" className="text-sm font-semibold text-overdue-fg">
+        <section className="mt-6" aria-labelledby="overdue-heading">
+          <h2 id="overdue-heading" className="text-body font-semibold text-overdue-fg">
             {S.tasks.overdue} <span className="tabular-nums">{overdue.length}</span>
           </h2>
           <TaskRows tasks={overdue} clients={clients} people={people} now={now} onOpen={setOpenTask} className="mt-2" />
         </section>
       )}
 
-      <div id="task-list" role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-4">
+      <div id="task-list" role="tabpanel" aria-labelledby={`tab-${tab}`} className="mt-6">
         {list.length === 0 ? (
-          <p className="card px-4 py-8 text-center text-sm text-secondary">{S.tasks.empty}</p>
+          <p className="card px-6 py-8 text-center text-body text-secondary">{S.tasks.empty}</p>
         ) : (
           <TaskRows tasks={list} clients={clients} people={people} now={now} onOpen={setOpenTask} />
         )}
@@ -140,13 +140,13 @@ function TaskRows({
             <button
               type="button"
               onClick={() => onOpen(t)}
-              className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-bg"
+              className="flex min-h-14 w-full items-center gap-4 px-4 py-2 text-left hover:bg-bg max-md:min-h-16"
             >
-              {clientObj && <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: clientObj.color }} aria-hidden="true" />}
+              {clientObj && <span className="h-8 w-1 shrink-0 rounded-card" style={{ background: clientObj.color }} aria-hidden="true" />}
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{t.title}</div>
+                <div className="truncate text-body font-medium">{t.title}</div>
                 {/* Separate items, not dot-joined: the row's name is its visible text. */}
-                <div className="hint flex min-w-0 flex-wrap gap-x-3">
+                <div className="hint flex min-w-0 flex-wrap gap-x-4">
                   <span>{clientObj?.name ?? S.tasks.noClient}</span>
                   <span>{assignees.map((a) => a.name).join(", ") || S.tasks.unassigned}</span>
                   <span>{when}</span>

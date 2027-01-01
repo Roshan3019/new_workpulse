@@ -39,7 +39,7 @@ export function NotificationsBell({ placement = "up" }: { placement?: "up" | "do
   if (!ready) return null;
 
   return (
-    <div className="relative">
+    <div className="relative h-control w-control max-md:min-h-12 max-md:w-12">
       <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog" aria-label={S.notify.bellLabel(unread)} className="relative">
         <Bell size={20} strokeWidth={1.8} />
         {unread > 0 && (

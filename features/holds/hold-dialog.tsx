@@ -75,7 +75,7 @@ export function HoldDialog({ target, onClose }: { target: HoldTarget | null; onC
           <button
             type="button"
             onClick={() => !saving && onClose()}
-            className="touch-target inline-flex items-center justify-center rounded-control text-secondary hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="touch-target inline-flex items-center justify-center rounded-card text-secondary hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             aria-label={S.taskPanel.close}
           >
             <X size={20} />

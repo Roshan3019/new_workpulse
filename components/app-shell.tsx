@@ -82,7 +82,7 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
             <Avatar name={meName || "?"} color={meColor} size={32} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-caption font-medium text-ink">{meName}</div>
-              <button className="text-caption text-secondary underline underline-offset-2 hover:text-ink" onClick={() => signOut()}>{S.auth.signOut}</button>
+              <button className="min-h-10 text-caption text-secondary underline underline-offset-2 hover:text-ink max-md:min-h-12" onClick={() => signOut()}>{S.auth.signOut}</button>
             </div>
             <NotificationsBell placement="up" />
           </div>
@@ -97,7 +97,7 @@ export function AppShell({ role, adminOnly = false, children }: { role: "admin" 
         </div>
         <div className="flex items-center gap-2">
           <NotificationsBell placement="down" />
-          <Button variant="ghost" size="sm" onClick={() => setProfileOpen((v) => !v)} aria-expanded={profileOpen} className="px-2">
+          <Button variant="ghost" size="sm" onClick={() => setProfileOpen((v) => !v)} aria-expanded={profileOpen} className="h-control w-control px-2 max-md:min-h-12 max-md:w-12">
             <span aria-hidden="true"><Avatar name={meName || "?"} color={meColor} size={28} /></span>
             <span className="sr-only">{meName ? `${S.common.profileMenu}, ${meName}` : S.common.profileMenu}</span>
           </Button>
