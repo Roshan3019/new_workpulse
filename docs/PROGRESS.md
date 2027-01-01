@@ -1,100 +1,132 @@
 # Progress
 
-## Phase 1 — Prototype (in review)
+Last updated: 2027-01-01 (after the Premium UI pass merged on `main`).
 
-Status: **built, verified, and deployed to Vercel for client review; awaiting approval before Phase 2.**
+## At a glance
 
-### Done
-- Project scaffold: Next.js 15 + React 19 + Tailwind 3 + Radix, Vitest, Playwright config, CI workflow (typecheck → lint → test → build).
-- Theme: exact DayBoard palette, Figtree, 12px radius, light shadows; shared primitives (Button, Badge with word+colour, Avatar/AvatarStack).
-- App shell: desktop slim sidebar / mobile bottom bar; admin nav = Today, Calendar, Tasks; People + Settings in profile menu; member nav = My Day, My calendar.
-- **Today** (`/today`): Free now / Working now / Overdue counts, "Needs your action" line only when needed, one card per person (free first) with Now row, remaining blocks, and free slots with an Assign button prefilled to that person and time.
-- **Calendar** (`/calendar`): month grid (avatar stacks on desktop, colour dots on phone, holiday marker) plus a selected-day **horizontal Gantt timeline** — one row per person, tasks as bars at their real start/end times (click a bar to open the task), free time in green with real ranges, busy/leave hatched, a "now" line on today, person/team filters, and "Assign on this date".
-- **Tasks** (`/tasks`): status tabs with counts (Overdue first), search + person + client filters, task cards; click opens the side panel (Notes / Schedule / Comments / File links / History tabs).
-- **Assign panel** (3 steps: What → When → Who): modal on desktop / bottom sheet on phone; quick fields first, optional details collapsed; 15-minute time steps; "Schedule later"; people ranked free-first for the exact window with plain-word conflicts.
-- **My Day** (`/my-day`): member mobile-first view — current task, next up, my tasks; I'm busy / Request leave actions.
-- People + Settings placeholders (profile menu).
-- Pure scheduling rules in `lib/rules.ts` (free time = working hours − blocks − approved leave − busy − holidays; overdue calculated, never stored) with unit tests.
-- All UI text centralised in `lib/strings.ts`.
+| Phase / feature | Status | On `main` | Production database |
+| --- | --- | --- | --- |
+| Phase 1 — Prototype | Complete; approved | Yes | n/a |
+| Phase 2 — Database, login, people | Complete; approved | Yes | Migrations 1–6 applied (`phase2_*`) |
+| Phase 3 — Scheduling on live data | Complete; approved | Yes | Applied (`phase3_scheduling`) |
+| Phase 4 — Daily work | Complete; approved | Yes | Applied (`phase4_daily_work`) |
+| Phase 5 — Reminders | Complete; approved | Yes | Applied; sender deployed, cron scheduled |
+| Redesign Steps 1–5 | Built; Step 5 verified on sample data only | Yes (PR #6, PR #7) | n/a |
+| Feature 1 — Find a time | Complete; approved | Yes | n/a |
+| Feature 2 — Holds (pencil-in) | Complete; approved. Live-data browser checks not yet run | Yes (PR #7) | Applied (`20261231154114_holds`) |
+| Premium UI pass (Steps 1–4) | Complete; approved. Every screen on the four sizes and the 8-point grid | Yes | n/a |
+Open items are listed at the end of this file.
 
-### Preview
-Live preview is running (production build served on port 3000). Note: screenshots could not be captured inside the dev sandbox because browser downloads (Playwright CDN / Electron / apt) are blocked there — please use the live preview (resize to phone width for the mobile layout) for the visual check.
+## Repository map
 
-### Verified
-- `npm run typecheck` — pass
-- `npm run lint` — pass (0 errors, 0 warnings)
-- `npm run test` — pass (24 tests: rules + day builder + Gantt layout + Today insights)
-- `npm run build` — pass
+- `app/` — routes: `/login`, `/today`, `/calendar`, `/tasks`, `/my-day`, `/people`, `/settings`, `/reminders`, and `/api/whatsapp/webhook` (behind a flag).
+- `lib/rules.ts` — pure scheduling core: free time, busy time, holidays, `findSlots`, `holdsFor`. `lib/strings.ts` holds all UI text.
+- `features/` — `assign` (Assign panel, Find a time), `holds` (hold dialog), `today`, `calendar`, `tasks`, `people`, `approvals`, `notifications`, `schedule`.
+- `supabase/migrations/` — 10 migrations, in order: phase 2 (six), phase 3, phase 4, phase 5, holds.
+- `supabase/functions/send-reminders/` — edge function that sends queued reminders (email; WhatsApp behind `WHATSAPP_ENABLED`).
+- `supabase/tests/` — database suites: `rls_isolation`, `phase2_flows`, `phase3_scheduling`, `phase4_daily_work`, `phase5_reminders`, `holds`. Each runs in a rolled-back transaction.
+- `tests/` — 9 unit test files, 102 tests.
+- `e2e/` — Playwright smoke test and the daily-work flow (skipped without sign-in secrets).
 
-### Sample data
-Invented "Cinegem Studio": 8 people, 3 teams (Edit/Design/Motion), 5 clients, 10 tasks across all statuses, 12 work blocks, approved leave + busy entries, 3 holidays — anchored to today so it always looks alive. No database; nothing persists across reloads.
+## Phase 1 — Prototype (complete, approved)
 
-### Acceptance check (client click-through)
-1. Find who is free → Today (free people first, exact free ranges).
-2. Assign a task → any free slot's Assign button (or the primary button) → What/When/Who → Create.
-3. Open a date → Calendar grid → day detail.
+Status: complete and approved.
 
-### Deployment
-- Vercel project **dayboard** (team: Roshan's Projects), production URL https://dayboard-liart.vercel.app (also dayboard-roshan-s-projects-7d15.vercel.app), deployed from commit `9dc161e` on `arena/f4a14d18-new-workpulse`. Verified live (Calendar Gantt + Today serve correctly).
-- One manual step remains for the owner: connect the GitHub repo in the Vercel project (Settings → Git → Connect Repository → `Roshan3019/new_workpulse`) so future pushes auto-deploy (branch previews; production from `main`). The Vercel GitHub App needs access to this repo first.
+- Project scaffold: Next.js 15, React 19, Tailwind 3, Radix, Vitest, Playwright config, CI workflow (typecheck → lint → test → build).
+- Theme: DayBoard palette, Figtree, 12px radius, light shadows; shared primitives (Button, Badge, Avatar, AvatarStack).
+- App shell: desktop sidebar / mobile bottom bar. Admin navigation is Today, Calendar, Tasks; People and Settings are in the profile menu. Member navigation is My Day and My calendar.
+- Sample data ("Cinegem Studio") is used only in sample mode (`?sample=1`). It is not used for live data.
 
-### Change log
-- Client-requested redesign of Today: replaced text-heavy rows with visuals — KPI cards with avatar stacks, "free people by hour" bar chart (with most-free insight line and current-hour highlight), "tasks by status" horizontal bars (overdue/review insight line), and per-person mini day timelines (task bars clickable, green free slots clickable to assign prefilled). Numbers are always shown as real counts; no percentages/utilisation. Unit tests added for the free-by-hour computation.
-- Pre-Phase-2 change (client request): Calendar day view changed from vertical per-person lists to horizontal Gantt-style task bars. Unit tests added for the timeline layout maths (axis range, bar clipping/positioning); e2e smoke test now also asserts the timeline renders and a bar opens the task panel. Typecheck, lint, tests (21), and build re-verified.
+## Phase 2 — Database, login, people (complete)
 
-### Phase 2 — Database, login, people (complete, pending approval)
-Done and verified:
-- Supabase project **DayBoard** (`aonldoigthreotjydomx`, ap-south-1). Migrations 1–4 applied: identity/tenants (studios, memberships, teams, clients, invites, join requests, holidays), tasks (tasks, work blocks, unavailability, comments, links, activity), membership hardening (admin-only membership writes, own-hours RPC, immutable email), invite preview RPC.
-- RLS isolation test (`supabase/tests/rls_isolation.sql`) passes: no cross-studio access, members see only their own/assigned tasks, no self-promotion, leave filed as pending only, invites and join codes work.
-- App: `/login` (sign in / sign up), workspace provider + gate, onboarding (create studio, accept emailed invite, join by studio code → waits for admin approval). Today, Calendar, Tasks, My Day, Gantt, person cards, Assign panel and Task panel read the live workspace. Assign creates tasks + work blocks; task comments and links persist. People (invites, join code, activate/deactivate) and Settings (studio hours, teams, clients, holidays) are real.
-- Onboarding SQL path verified against the live project as an authenticated owner and member (rolled back).
-- Unit tests: 28 passing (adds row-mapping tests).
-
-Added since:
-- Migration 5 (`phase2_realtime_demo`): realtime publication for studio tables (RLS still applies per subscriber), demo teammate accounts, and `create_demo_studio()` — a signed-in user with no studio gets a demo studio (7 active/inactive teammates, 10 tasks, 12 schedule blocks, leave, comments). Verified in a rolled-back transaction.
-- Google sign-in button on `/login` (needs the Google provider enabled in Supabase; see README). Email sign-in still works.
-- Live updates: the app subscribes to studio changes and reloads quietly (debounced); task panel refreshes comments and links.
-
-Completed in this pass:
-- Client field on Assign accepts typed names (suggests existing clients; a typed new name creates the client, reusing one with the same name).
-- Migration 6 (`phase2_flows`): leave/busy approval guard (members cannot approve or change decisions), task detail guard (members can only change status), `list_join_requests` for admins, realtime for join requests. Verified in `supabase/tests/phase2_flows.sql` (rolled back).
-- Leave and busy: members file from My Day as pending; admins approve or reject on Today; "My requests" shows the state. Only approved entries reduce free time.
-- Status: My Day Start / Done / Send for review; task panel status control for admins and assignees; history entry on each change.
-- Join requests: People → Join requests (approve with role and teams, or reject).
+- Supabase project **DayBoard** (`aonldoigthreotjydomx`, ap-south-1). Migrations 1–6 applied: identity and tenants, tasks, membership hardening, invite preview, realtime and demo studio, flows (approval guards, status rules, join requests).
+- Login (sign in, sign up, Google when enabled), workspace provider and gate, onboarding (create studio, accept invite, join by code → waits for admin approval).
+- Leave and busy time: members file them as pending; admins approve or reject on Today. Only approved entries reduce free time.
+- Members change task status only. Task details are admin-only, enforced in the database.
 - Member route guard: Today, Tasks, People, Settings redirect members to My Day.
-- Google sign-in redirect fixed (gate leaves /login for any signed-in user).
-- Playwright smoke test signs in with `E2E_EMAIL`/`E2E_PASSWORD` and is skipped without them.
+- Live updates: the app subscribes to studio changes and reloads quietly.
+- Verified: `rls_isolation.sql` and `phase2_flows.sql` pass.
 
-Remaining (owner / later):
-- Connect the GitHub repo in Vercel for auto-deploys (manual).
-- Sandbox Node sign-up still fails with `fetch failed`; browser sign-up works. Not blocking.
+## Phase 3 — Scheduling on live data (complete, approved)
 
-### Phase log
-- Phase 1: prototype built, verified, preview deployed — awaiting approval.
-- Phase 2: database, auth, live data, leave/status/join flows, and realtime complete; approved.
-- Phase 3: scheduling integrity and live Assign/Today/Calendar/Tasks scheduling — built and verified; awaiting approval.
+- Database (`20261229124007_phase3_scheduling`): no-overlap exclusion constraint per person on `work_blocks`; atomic RPCs `create_task_scheduled`, `set_task_schedule`, `clear_task_schedule`; clash messages in plain words; blocks refused over approved leave or busy time; approving leave refused over scheduled work.
+- Time rules: absolute instants, half-open `[start, end)`, IST day boundaries, midnight-crossing blocks clipped for display only.
+- Assign picks several people (free-first, conflicts in plain words); Task panel schedule tab can book, move, and cancel.
+- Verified: 49 unit tests at the time; `phase3_scheduling.sql` passes.
+- Data cleanup: two overlapping demo blocks for one person removed (25 → 24 blocks).
 
-### Phase 3 — Scheduling on live data (built, awaiting approval)
-Done:
-- **Database** (`20261229124007_phase3_scheduling`): no-overlap exclusion constraint per person on `work_blocks` (`btree_gist`); atomic RPCs `create_task_scheduled`, `set_task_schedule`, `clear_task_schedule` (several assignees in one call; plain-word clash messages such as "Member A is working on Task One 10:00 AM–12:00 PM."); work blocks refused over approved leave or busy time; approving leave refused over scheduled work; members can only book themselves, on tasks they created or are on.
-- **Demo data cleanup:** the two overlapping demo pairs for Mira Shah on 2026-12-28 and 2026-12-30 kept the earlier block; the later duplicate of each pair was removed (25 → 24 blocks).
-- **Time rules** (`lib/rules.ts`): absolute epoch-ms spans, half-open `[start, end)`; midnight-crossing blocks are kept whole and clipped per day only for display; IST day = 00:00 to next 00:00 IST.
-- **App:** Assign picks several people (free-first, conflicts in plain words, Create disabled until the booking is clear); Task panel schedule tab can book, move, and cancel; the old single-row insert path is gone.
-- **Tests:** 49 unit tests (free time, overlaps, touching slots, holidays, non-working days, midnight crossings, IST date edges, two admins booking the same slot, ranking, overdue). SQL: `supabase/tests/phase3_scheduling.sql` (rolled back) covers two admins on one slot, touching slots, leave, raw overlapping insert, approval clash, member limits, move, cancel, and single-call create with no leftover task after a clash.
+## Phase 4 — Daily work (complete, approved; PR #3)
 
-Verified: typecheck, lint, `npm test` (49 passing), build, and the SQL test against the live project.
-Not verified: a browser click-through and mobile/desktop screenshots (browser downloads are blocked in the sandbox).
+- Notifications, member review flow (members send work for review), leave clash warning for admins.
+- Database: `20261230100000_phase4_daily_work`, including `leave_clashes`. Verified: `phase4_daily_work.sql` passes.
+- Manual E2E workflow for the daily-work flow (needs secrets); the check reads the database for the saved status.
 
-### Redesign (branch `arena/ea4daccd-new-workpulse`)
-- Step 1 (done): deactivated members are excluded from Today, Calendar, the Assign panel and task assignee lists, with history kept; Today uses one shared time axis with an hour header and shades time outside each person's working hours.
-- Step 2 (built, awaiting approval): Today is a filter row (Free now, Working now, Overdue), a "Needs your action" line only when there is something, then one flat list of people (64px desktop rows on a shared timeline; text-only rows on phones). Insight charts removed. Navigation uses Lucide Settings and List icons. Verified at 1366×768 and 390×844 with sample data; not yet checked against live data.
-- Step 3 (built, awaiting approval): Calendar keeps the month and desktop day timeline; phones get one list per person instead of the sideways timeline; the date heading and "Assign on this date" stay together. Tasks has four status tabs that fit 360px, an Overdue section shown only when it has tasks, and plain rows with no repeated status badge. My Day has one hero task (current, else next) with one primary action; "I'm busy" and "Request leave" stay secondary. The Assign panel is full screen on phones with its footer fixed.
-- Feature 1 "Find a time" (built, awaiting approval): Assign panel When step. Pick hours, optionally one person, then "Find a time" lists up to 3 earliest continuous free slots (pure `findSlots` in `lib/rules.ts`). Search runs from now to the end of the due date, or 14 days without one. Picking a slot only fills person, date and times. Unit tests in `tests/find-slots.test.ts`. Not yet done: holds (Feature 2).
+## Phase 5 — Reminders (complete, approved; PR #5)
 
-## Premium UI pass (`skills/premium-ui/SKILL.md`, branch `arena/233d90fe-new-workpulse`)
+- Outbox table and `enqueue_due_reminders`; reminders are rebuilt when a schedule changes.
+- Sender: edge function `send-reminders` is active in production (deployed, `verify_jwt` off, checks its own secret header). A cron job (`send-reminders`, every 5 minutes) is scheduled, and its secret is in Vault.
+- Kill switch: the sender sends nothing unless `REMINDER_SENDING` is set to "true".
+- Secrets set in production (names only): `RESEND_API_KEY`, `REMINDER_CRON_SECRET`, `REMINDER_FROM`, `REMINDER_SENDING`, plus the Supabase-provided keys. `WHATSAPP_ENABLED` is not set, so WhatsApp is off.
+- Verified: `phase5_reminders.sql` passes; `reminders.test.ts` unit tests pass.
+- Not verified here: an end-to-end email to a real inbox. The sender's setup steps are in `supabase/functions/send-reminders/SETUP.md`, which still says "not run yet"; that note is out of date.
+
+## Redesign (branch `arena/ea4daccd-new-workpulse`, merged via PR #6 and PR #7)
+
+- **Step 1 (done):** deactivated members are excluded from Today, Calendar, the Assign panel, and Tasks filters; their history is kept. Today uses one shared time axis with an hour header, and time outside working hours is shaded.
+- **Step 2 (built):** Today is a filter row (Free now, Working now, Overdue), a "Needs your action" line only when something needs action, then one list of people on a shared timeline (text-only rows on phones). Navigation uses Lucide icons. Insight charts were removed in this step and later restored below the people list, per client request (`8337bb0`).
+- **Step 3 (built):** Calendar keeps the month grid and the desktop day timeline; phones get one list per person. Tasks has four status tabs that fit 360px and an Overdue section shown only when it has tasks. My Day has one hero task with one primary action. The Assign panel is full screen on phones with a fixed footer.
+- **Step 4 (built):** People, Settings, login, and shared design tokens reworked to the redesign.
+- **Step 5 (accessibility; verified on sample data only):**
+  - Accessible names match the visible text (task bars, Tasks rows, calendar day cells, profile button).
+  - Avatar initials pick white or ink text for contrast.
+  - Focus returns to the opener when the Assign panel closes, and Tab stays inside the Assign panel and hold dialog.
+  - Tasks rows no longer use dot-joined metadata; overdue is visible text.
+  - A space separates a bar's label from its time.
+  - Audit (sample data, axe-core, 360px and 1366px, zero and fifty people): no violations on Today, Calendar, Tasks, or My Day. No horizontal overflow at 360px.
+  - Not verified: Settings and People (they need a signed-in session); any live data.
+
+## Feature 1 — Find a time (complete, approved)
+
+- Assign panel, When step: pick the hours, optionally one person, then "Find a time". It lists up to 3 earliest continuous free slots, one per free gap (pure `findSlots` in `lib/rules.ts`).
+- Search runs from now to the end of the due date, or 14 days without one. Picking a slot only fills person, date, and times; the user still confirms.
+- Tests: `tests/find-slots.test.ts` (16 tests).
+
+## Feature 2 — Holds / pencil-in (complete, approved; on `main`)
+
+- A hold is a `work_blocks` row with `is_hold = true`, a label, and no task. It is never busy: it does not block bookings, Free now, or Find a time (which marks the slot "over a hold").
+- Admins place, confirm, and release holds. Members cannot see holds (RLS).
+- Confirming a hold creates a task at the same time through the normal scheduling path, so clash checks, activity, and the assigned reminder all run as usual. Holds send no reminders.
+- Holds show as dashed bars on Today and Calendar, and as a dashed outline in the day list on phones.
+- Database: `20261231154114_holds.sql` applied to production on 2026-12-31. Production had no holds at the time (0 rows).
+- Verified: `holds.sql` passes in PGlite (run before the file rename; the SQL is unchanged). `tests/holds.test.ts` passes. The browser check at 1366px used a temporary sample hold.
+- Not verified: the member-cannot-see-holds check in the browser, and holds on live data.
+
+## Verification
+
+| Gate | Result | When |
+| --- | --- | --- |
+| Typecheck (`tsc --noEmit`) | Pass | Merged tree before PR #7 |
+| Lint (`eslint --max-warnings=0`) | Pass | Merged tree before PR #7 |
+| Unit tests (`vitest run`) | 102 / 102 pass | 2026-12-31, on `main` |
+| `next build` | Pass | Branch, with font stub (stub reverted) |
+| Database suites (PGlite, run against migrations in order) | Pass, all six | Before the holds rename |
+| Accessibility audit (axe-core) | No violations on main screens, sample data | Step 5 |
+| Premium UI census (computed styles, 1366 + 390) | Type 28/20/16/13, controls 40/48, zero off-grid spacing, radii 8/12, glass on floating layers only | Steps 2–4 |
+| Keyboard walk (Calendar, Tasks, My Day, People, Settings) | Focus order sidebar → shell → page, 2px primary ring + 2px offset on every stop, smallest stop 40px | Step 3–4 |
+| Contrast with glass and glow in place | AA on every pair; lowest `warn-fg` on `warn-bg` 5.37 | Step 3 |
+| `next build` in the sandbox | Fails only on the Google Fonts fetch (sandbox blocks fonts.googleapis.com); unchanged by this pass | Steps 2–4 |
+
+## Deployment
+
+- Vercel project **dayboard** (team: Roshan's Projects), production URL https://dayboard-liart.vercel.app.
+- The GitHub repo is connected: production deploys from `main`, and pull requests get preview deployments.
+- Production deployment of `7d986a6` (PR #7) started on 2026-12-31.
+- The Premium UI pass merged into `main` on 2027-01-01 and deploys from it; the client tested the flow end to end and approved it.
+
+## Premium UI pass (complete; approved — `skills/premium-ui/SKILL.md`)
 
 - **Step 1 — audit (approved):** `docs/design/audit.md` lists problems per screen with severity, measured from computed styles at 1366px and 390px. Before screenshots in `docs/screenshots/before-design-pass/` (Today, Calendar, Tasks, People, Settings, My Day, Login, Assign drawer, profile menu, I'm busy). Headline findings: root font size 15px pushed every rem spacing value off the 8-point grid (11.25 / 7.5 / 3.75px, 41px buttons, 5.625px radii); six-plus type sizes including 13.68 / 12.16 / 11 and 7.6px avatar initials on Calendar; zero shadows and zero blur anywhere, so floating layers read as part of the page; controls disagreed between 36, 41, 44, 64 and 84px.
-- **Step 2 — tokens + Today (built, awaiting approval):**
+- **Step 2 — tokens + Today:**
   - `tailwind.config.ts`: four-size type scale (title 28/36, heading 20/28, body 16/24, caption 13/16), control heights (40 desktop / 48 phone), glass shadows, legacy size aliases mapped onto the same four sizes so screens not yet migrated stay on the scale.
   - `app/globals.css`: 16px root (1 step = 4px, so 8/16/24/32/48/64 land on the grid), `.glass` / `.glass-text` (72% white, 16px blur, 1px `#E3E6EB`, one soft shadow, ≥92% text areas, solid fallback for no `backdrop-filter` and reduced transparency), `.ambient-light` (two static radial glows, blue 8% / green 5%, behind the app, never catches clicks).
   - Applied to the shared shell (glass sidebar, phone top and bottom bars, profile menu, name column no longer wraps), Today (filters, banner, person cards, charts), the approvals card and the Assign drawer; task panel, schedule editor, hold dialog and notifications popover moved onto the same tokens.
@@ -103,9 +135,8 @@ Not verified: a browser click-through and mobile/desktop screenshots (browser do
   - Screenshots: `docs/screenshots/step2-today/` (before/after, with and without glass and glow) and `docs/design/step2-today-report.md`.
   - Verified: typecheck, lint, 102 unit tests pass; build fails in the sandbox only on Google Fonts fetch (same as before this pass).
   - **Hotfix after the Vercel preview came back blank:** the ambient light was a fixed overlay div at `z-index: 0`, which painted over pages that live outside the app shell (login, gate, onboarding) because only the shell created a stacking context. The glow now lives on the page background (`body` `background-image` with `background-attachment: fixed`), so it can never sit above content on any screen; the overlay div is gone and login/gate/onboarding no longer paint an opaque `bg-bg` over it. Verified on login and all six signed-in screens at 1366px and 390px.
-  - Next (Step 3, needs approval): Calendar, Tasks, My Day and the Assign drawer bodies.
 
-### Step 3 — Calendar, Tasks, My Day, Assign drawer body (built, awaiting approval)
+### Step 3 — Calendar, Tasks, My Day, Assign drawer body
 
 - **What changed (spacing, sizes, control heights, radii only — no palette, font, layout, navigation, data or route change):**
   - Calendar (`app/calendar/page.tsx`, `features/calendar/day-gantt.tsx`, `features/calendar/day-list.tsx`): month card and day card both `p-6`; month nav buttons became 40px/48px icon controls (`h-control w-control`, `max-md:w-12`); weekday header and date cells on the caption/body sizes (`gap-2` between cells, `min-h-16` day cells); filters are 40px/48px selects with `bg-surface`; Gantt went onto the 8-point rhythm (name column 192px, axis row 48px, person rows 64px, bars 48px tall instead of 36px, `192px` aligned to the `px-4` gutter), all labels `text-caption`, bars and legend chips `rounded-card` instead of `rounded-md`; the phone day list moved to `p-4`, `min-h-12` rows, 128px time column so "10 AM–7 PM" + "Free" fit a 360px screen.
@@ -122,9 +153,9 @@ Not verified: a browser click-through and mobile/desktop screenshots (browser do
 - **Verified:** typecheck, lint (0 warnings), 102 unit tests pass; build still fails in the sandbox only on the Google Fonts fetch.
 - **Not verified:** live (non-demo) data, production build, and a keyboard pass on the 360px layout.
 - **Review loop (Step 3):** scored 4 / 4 / 4 / 4 / 4 for hierarchy, spacing, type, contrast and phone layout. Contrast measured with glass and glow in place (lowest pair: `warn-fg` on `warn-bg` 5.37; secondary 6.13 on white, 5.77 on the page background). Keyboard walk on Calendar, Tasks and My Day at 1366: focus order sidebar → shell → page, every stop shows a 2px primary ring with a 2px offset, smallest stop 40px. 360px checked: no sideways scroll on Calendar (month + phone day list), Tasks and the Assign drawer. Round 1 fixes are listed in `docs/design/step3-report.md`; round 2 found nothing below 4.
-- **Next (Step 4, needs approval):** People and Settings, plus the task panel body (schedule editor, comments, links) so every screen is on the same tokens. Production build, live-data and keyboard-on-phone checks are still open.
+- **Next steps:** production build, live-data check and a keyboard pass on a phone (all outside the sandbox).
 
-### Step 4 — People, Settings, Task panel (built, awaiting approval)
+### Step 4 — People, Settings, Task panel
 
 - **What changed (spacing, type sizes, control heights, radii, and the task panel's glass surface — no palette, font, layout, navigation, data or route change):**
   - People (`app/people/page.tsx`): invite form fields, role segments and team chips 40px / 48px (were 41 / 44px); member rows `min-h-16` with `gap-4 px-4 py-4`; pending-invite rows `min-h-12` / `min-h-16`; join code on the same 48px height as the buttons beside it; headings on `text-body`; metadata on `text-caption`; empty state trimmed to `p-6`.
@@ -141,3 +172,20 @@ Not verified: a browser click-through and mobile/desktop screenshots (browser do
 - **Remaining after Step 4:** no screen is off the tokens any more. Left on the list: production build, live-data check, keyboard pass on a phone, and the login/onboarding screens (already on tokens from Step 2, not re-checked here).
 - **Same pass, other surfaces on the tokens:** the screens outside the app shell were the last place still carrying pre-token styles, so they got the same treatment — `/login` (`text-title`, 40/48px fields, 16px rhythm, the mode-switch button is a real target), the workspace gate (`text-body`), onboarding (40/48px fields, 64px invite rows, 16px list rhythm), and the notification badge is now a 16px caption chip instead of 11px text. Re-shot `/login` at 1366 and 390: the form renders and the glow stays behind the card (the Step 2 blank-preview regression is still fixed).
 - **Final sweep (before calling it done):** grepping every file for off-grid spacing and legacy size classes found five leftovers, all fixed — `app/reminders/page.tsx` (an admin-only screen never touched: 15px table text, 44px checkbox rows, 14px phone field, no title token), `features/holds/hold-dialog.tsx` (24px padding, 12px gaps, `text-lg` heading, 12px note padding), `features/notifications/notifications-bell.tsx` (12px popover padding, 4px row offsets, mark-all-read as a bare text link), three 6px form-label gaps on My Day, and one 12px-padded warning note in the Assign drawer. The grep now returns nothing outside 28 / 20 / 16 / 13 and the 8-point grid. Reminders re-measured: `16px:98, 13px:5, 20px:2, 28px:1`, 40/48px buttons, 64px checkbox rows (the 20px checkboxes are the input, not the target), zero off-grid values at both widths.
+
+## Open items
+
+- **Live verification:** Step 5 and holds have not been checked on the live app or with real data. Settings and People need a signed-in session. The Premium UI pass was tested end to end by the client on 2027-01-01 and is approved.
+- **Reminder sender:** confirm `REMINDER_FROM` uses a verified sending domain before real reminders go out. Update `SETUP.md` to reflect what has been run.
+- **Sandbox access:** the development sandbox cannot reach the Supabase project or the Vercel deployments. Browser checks against live data need that access or a run on a developer machine.
+- **Approvals:** all phases (1–5) and Features 1 and 2 are approved.
+
+## Change log (recent)
+
+- 2027-01-01 — Premium UI pass merged: design tokens (four type sizes, 40/48px controls, 8-point grid, 8/12 radii), layered glass on floating layers only, ambient light moved to the page background after the blank-preview hotfix, and every screen — Today, Calendar, Tasks, My Day, the Assign and task drawers, People, Settings, Reminders, login and onboarding — moved onto the tokens. Client-tested and approved.
+- 2026-12-31 — PR #7 merged: holds (database and client), Find a time, Today card redesign, 390px task-label fix, Step 5 accessibility. Hold migration applied to production.
+- 2026-12-31 — PR #6 merged: redesign (Today, Calendar, Tasks, My Day, People, Settings, login).
+- 2026-12-31 — PR #5 merged: Phase 5 reminders.
+- 2026-12-30 — PR #3 merged: Phase 4 daily work. PR #4 merged: daily-work E2E test.
+- 2026-12-30 — PR #2 merged: Phase 3 scheduling.
+- 2026-12-28 — PR #1 merged: Phase 1 prototype and Phase 2 (Supabase, live data, flows).
