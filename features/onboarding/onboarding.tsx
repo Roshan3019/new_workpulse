@@ -187,7 +187,7 @@ export function Onboarding({ session }: { session: Session }) {
 
 function Shell({ email, onSignOut, children }: { email: string; onSignOut: () => Promise<void>; children: React.ReactNode }) {
   return (
-    <main className="min-h-screen bg-bg px-4 py-10">
+    <main className="min-h-screen px-4 py-10">
       <div className="mx-auto max-w-lg card p-6">
         <h1 className="text-2xl tracking-tight">{S.onboarding.title}</h1>
         <div className="mt-4">{children}</div>

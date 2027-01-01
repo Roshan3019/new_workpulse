@@ -43,7 +43,7 @@ export function WorkspaceGate({ children }: { children: React.ReactNode }) {
 function Message({ text, title, children }: { text: string; title?: string; children?: React.ReactNode }) {
   const isError = Boolean(title);
   return (
-    <main className="flex min-h-screen items-center justify-center bg-bg px-4">
+    <main className="flex min-h-screen items-center justify-center px-4">
       <div role={isError ? "alert" : "status"} className="card max-w-md p-6 text-center">
         {title && <h1 className="font-semibold text-overdue-fg">{title}</h1>}
         <p className={title ? "mt-2 text-sm text-secondary" : "text-sm text-secondary"}>{text}</p>

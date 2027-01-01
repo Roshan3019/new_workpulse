@@ -28,7 +28,21 @@
 @layer base {
   /* 16px root: 1 Tailwind step = 4px, so 2 = 8px, 4 = 16px, 6 = 24px, 8 = 32px, 12 = 48px, 16 = 64px. */
   html { font-size: 16px; }
-  body { @apply bg-bg text-ink font-sans text-body font-normal antialiased; }
+  /*
+   * Ambient light (skills/premium-ui/SKILL.md §5) lives on the page background, fixed to the
+   * viewport: two large, very soft radial glows (accent blue ~8%, green ~5%) in opposite corners
+   * on #F7F8FA. Because it is the body background it can never paint over content and never
+   * catches clicks, on any screen. No animation, no images, no canvas.
+   */
+  body {
+    @apply text-ink font-sans text-body font-normal antialiased;
+    background-color: #F7F8FA;
+    background-image:
+      radial-gradient(60% 55% at 8% 0%, var(--glow-blue) 0%, rgba(47, 91, 234, 0) 70%),
+      radial-gradient(60% 55% at 92% 100%, var(--glow-green) 0%, rgba(15, 112, 71, 0) 70%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
   h1, h2, h3 { @apply font-heading text-ink; }
   h1 { @apply text-title; }
   h2 { @apply text-heading; }
@@ -73,23 +87,6 @@
   @media (prefers-contrast: more) {
     .glass, .glass-strong { background-color: #FFFFFF; -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
-}
-
-/*
- * Ambient light: one fixed, static layer behind the app. Two large, very soft radial glows in
- * opposite corners (accent blue ~8%, green ~5%) on #F7F8FA. No animation, no images, no canvas,
- * never above content and never catches clicks. If it is the first thing a user notices, it is too strong.
- */
-.ambient-light {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-color: #F7F8FA;
-  background-image:
-    radial-gradient(60% 55% at 8% 0%, var(--glow-blue) 0%, rgba(47, 91, 234, 0) 70%),
-    radial-gradient(60% 55% at 92% 100%, var(--glow-green) 0%, rgba(15, 112, 71, 0) 70%);
-  background-repeat: no-repeat;
 }
 
 /* Motion: 150–200ms, and none for people who ask for reduced motion. */

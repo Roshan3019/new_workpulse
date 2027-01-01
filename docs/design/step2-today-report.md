@@ -48,6 +48,12 @@
     <figure><img src="../screenshots/step2-today/today-after-neither-1366.png" alt="Neither"><figcaption>Neither — plain surfaces, still on the 8-point grid</figcaption></figure>
   </div>
 
+  <h2>Login (ambient light behind the card)</h2>
+  <div class="grid">
+    <figure><img src="../screenshots/step2-today/login-after-1366.png" alt="Login with ambient light"><figcaption>Login — glow sits behind the card</figcaption></figure>
+    <figure><img src="../screenshots/step2-today/login-after-390.png" alt="Login phone"><figcaption>Login, phone</figcaption></figure>
+  </div>
+
   <h2>Floating layers (glass)</h2>
   <div class="grid">
     <figure><img src="../screenshots/step2-today/today-assign-after-1366.png" alt="Assign drawer with glass"><figcaption>Assign drawer — glass, text area at .92 opacity, heading token</figcaption></figure>
@@ -66,12 +72,12 @@
     <tr><td>Radii</td><td>5.625, 7.5, 3.75, 8, 12px</td><td>8px controls, 12px panels</td></tr>
     <tr><td>Shadows</td><td>0 elements</td><td>glass layers only (sidebar, bars, menu, drawer)</td></tr>
     <tr><td>backdrop-filter</td><td>none</td><td>blur(16px) on floating layers only</td></tr>
-    <tr><td>Ambient light</td><td>none</td><td>two static radial glows, blue 8% / green 5%</td></tr>
+    <tr><td>Ambient light</td><td>none</td><td>two static radial glows, blue 8% / green 5%, on the page background (fixed), so it can never cover content on any screen</td></tr>
     <tr><td>Contrast (WCAG AA)</td><td>5.3–6.1</td><td>unchanged; secondary on glass 6.03</td></tr>
   </table>
 
   <h2>What changed in code</h2>
-  <p class="muted"><code>tailwind.config.ts</code> — four-size type scale, control heights, glass shadows, note on the 4px step · <code>app/globals.css</code> — 16px root, .glass / .glass-text, .ambient-light, solid fallbacks · <code>app/layout.tsx</code> — ambient layer · <code>components/app-shell.tsx</code> — glass sidebar, bars, profile menu, name column fix · <code>components/ui/button.tsx</code>, <code>avatar.tsx</code>, <code>badge.tsx</code>, <code>page-header.tsx</code> · <code>app/today/page.tsx</code>, <code>features/today/person-row.tsx</code>, <code>insight-charts.tsx</code>, <code>features/approvals/approvals-card.tsx</code> · <code>features/assign/assign-panel.tsx</code>, <code>features/tasks/*</code>, <code>features/holds/hold-dialog.tsx</code>, <code>features/notifications/notifications-bell.tsx</code>.</p>
+  <p class="muted"><code>tailwind.config.ts</code> — four-size type scale, control heights, glass shadows, note on the 4px step · <code>app/globals.css</code> — 16px root, .glass / .glass-text, ambient light as the fixed page background, solid fallbacks · <code>components/app-shell.tsx</code> — glass sidebar, bars, profile menu, name column fix · <code>components/ui/button.tsx</code>, <code>avatar.tsx</code>, <code>badge.tsx</code>, <code>page-header.tsx</code> · <code>app/today/page.tsx</code>, <code>features/today/person-row.tsx</code>, <code>insight-charts.tsx</code>, <code>features/approvals/approvals-card.tsx</code> · <code>features/assign/assign-panel.tsx</code>, <code>features/tasks/*</code>, <code>features/holds/hold-dialog.tsx</code>, <code>features/notifications/notifications-bell.tsx</code>.</p>
 </main>
 </body>
 </html>

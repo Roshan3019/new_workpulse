@@ -19,8 +19,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${headingFont.variable} ${bodyFont.variable}`}>
       <body>
-        {/* Ambient light sits behind the whole app; it never covers content or catches clicks. */}
-        <div className="ambient-light" aria-hidden="true" />
         <WorkspaceProvider>
           <WorkspaceGate>
             <AssignProvider>
