@@ -15,26 +15,78 @@
   --warn-bg: #FFF3D6;
   --overdue-fg: #B42318;
   --overdue-bg: #FDECEA;
+  /* Glass (skills/premium-ui/SKILL.md §4): floating layers only. */
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.92);
+  --glass-border: #E3E6EB;
+  --glass-blur: 16px;
+  /* Ambient light (§5): two very soft radial glows, static, behind the content. */
+  --glow-blue: rgba(47, 91, 234, 0.08);
+  --glow-green: rgba(15, 112, 71, 0.05);
 }
 
 @layer base {
-  html { @apply text-sm; }
-  body { @apply bg-bg text-ink font-sans text-sm font-normal leading-normal antialiased; }
-  h1, h2, h3 { @apply font-heading leading-[1.25] text-ink; }
-  h1 { @apply text-2xl font-bold; }
-  h2 { @apply text-lg font-semibold; }
-  h3 { @apply text-sm font-semibold; }
-  /* Inputs are 16px on mobile (no iOS zoom), 15px from md up. */
-  input, select, textarea { @apply text-base md:text-sm; }
+  /* 16px root: 1 Tailwind step = 4px, so 2 = 8px, 4 = 16px, 6 = 24px, 8 = 32px, 12 = 48px, 16 = 64px. */
+  html { font-size: 16px; }
+  /*
+   * Ambient light (skills/premium-ui/SKILL.md §5) lives on the page background, fixed to the
+   * viewport: two large, very soft radial glows (accent blue ~8%, green ~5%) in opposite corners
+   * on #F7F8FA. Because it is the body background it can never paint over content and never
+   * catches clicks, on any screen. No animation, no images, no canvas.
+   */
+  body {
+    @apply text-ink font-sans text-body font-normal antialiased;
+    background-color: #F7F8FA;
+    background-image:
+      radial-gradient(60% 55% at 8% 0%, var(--glow-blue) 0%, rgba(47, 91, 234, 0) 70%),
+      radial-gradient(60% 55% at 92% 100%, var(--glow-green) 0%, rgba(15, 112, 71, 0) 70%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+  h1, h2, h3 { @apply font-heading text-ink; }
+  h1 { @apply text-title; }
+  h2 { @apply text-heading; }
+  h3 { @apply text-body font-semibold; }
+  input, select, textarea { @apply text-body; }
   *:focus-visible { @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-surface; }
 }
 
 @layer components {
   .card { @apply bg-surface border border-border rounded-panel; }
-  .touch-target { @apply min-h-[44px] min-w-[44px]; }
-  .label { @apply text-xs font-medium text-ink; }
-  .hint { @apply text-xs text-secondary; }
+  /* Icon-only controls: 40px on desktop, 48px on phones (SKILL.md control heights). */
+  .touch-target { @apply min-h-10 min-w-10 max-md:min-h-12 max-md:min-w-12; }
+  /* Label: caption size, quiet, no uppercase tracking (SKILL.md "Keep out"). */
+  .label { @apply text-caption font-medium text-ink; }
+  .hint { @apply text-caption text-secondary; }
   .tabular { @apply tabular-nums; }
+  /* Metadata: times, counts, small facts. Tabular figures so columns line up. */
+  .meta { @apply text-caption text-secondary tabular-nums; }
+
+  /*
+   * Layered glass — floating layers only: sidebar, phone top and bottom bars, drawer, dialogs,
+   * popovers, menus. Never on cards, rows, tables, charts or form fields.
+   * Solid fallback for browsers without backdrop-filter, and for users who ask for less transparency.
+   */
+  .glass {
+    background-color: var(--glass-bg);
+    border-color: var(--glass-border);
+    box-shadow: theme("boxShadow.glass");
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    backdrop-filter: blur(var(--glass-blur));
+  }
+  .glass-strong { background-color: var(--glass-bg-strong); }
+  /* Text areas of drawers and dialogs stay readable over the page behind them. */
+  .glass-text { background-color: var(--glass-bg-strong); }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass, .glass-strong { background-color: #FFFFFF; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass, .glass-strong { background-color: #FFFFFF; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) {
+    .glass, .glass-strong { background-color: #FFFFFF; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
 }
 
 /* Motion: 150–200ms, and none for people who ask for reduced motion. */

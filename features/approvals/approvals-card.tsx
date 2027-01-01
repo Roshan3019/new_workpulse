@@ -59,13 +59,13 @@ export function ApprovalsCard() {
   }
 
   return (
-    <section className="mt-4 card p-5" aria-labelledby="approvals-title">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="approvals-title" className="font-semibold">{S.flows.approvals}</h2>
+    <section className="card p-6" aria-labelledby="approvals-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="approvals-title">{S.flows.approvals}</h2>
         <span className="hint">{S.flows.needsDecision(waiting.length)}</span>
       </div>
-      {error && <p role="alert" className="mt-2 text-sm text-overdue-fg">{error}</p>}
-      <ul className="mt-3 space-y-2">
+      {error && <p role="alert" className="mt-2 text-body text-overdue-fg">{error}</p>}
+      <ul className="mt-4 space-y-4">
         {waiting.map((u) => {
           const person = people.find((p) => p.id === u.personId);
           const start = new Date(u.startsAt);
@@ -76,11 +76,11 @@ export function ApprovalsCard() {
           const clashList = Array.isArray(found) ? found : [];
           const blocked = clashList.length > 0;
           return (
-            <li key={u.id} className="rounded-card border border-border px-3 py-2">
-              <div className="flex flex-wrap items-center gap-3">
-                {person && <Avatar name={person.name} color={person.color} size={28} />}
+            <li key={u.id} className="rounded-card border border-border px-4 py-4">
+              <div className="flex flex-wrap items-center gap-4">
+                {person && <Avatar name={person.name} color={person.color} size={32} />}
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium">
+                  <div className="text-body font-medium">
                     {person?.name ?? ""} · {u.kind === "leave" ? S.flows.kindLeave : S.flows.kindBusy}
                   </div>
                   <div className="hint">
@@ -88,16 +88,16 @@ export function ApprovalsCard() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" disabled={pendingId === u.id || blocked} onClick={() => decide(u.id, "approved")}><Check size={16} /> {S.flows.approve}</Button>
-                  <Button size="sm" variant="secondary" disabled={pendingId === u.id} onClick={() => decide(u.id, "rejected")}><X size={16} /> {S.flows.reject}</Button>
+                  <Button size="sm" disabled={pendingId === u.id || blocked} onClick={() => decide(u.id, "approved")}><Check size={16} aria-hidden="true" /> {S.flows.approve}</Button>
+                  <Button size="sm" variant="secondary" disabled={pendingId === u.id} onClick={() => decide(u.id, "rejected")}><X size={16} aria-hidden="true" /> {S.flows.reject}</Button>
                 </div>
               </div>
               {u.kind === "leave" && found === undefined && <p className="hint mt-2">{S.clash.checking}</p>}
               {u.kind === "leave" && found === "failed" && <p className="hint mt-2">{S.clash.failed}</p>}
               {blocked && (
-                <div role="status" className="mt-2 rounded-card bg-warn-bg px-3 py-2 text-sm text-ink">
+                <div role="status" className="mt-4 rounded-card bg-warn-bg px-4 py-4 text-body text-ink">
                   <p>{S.clash.warning(clashList.length)}</p>
-                  <ul className="mt-1 space-y-1">
+                  <ul className="mt-2 space-y-1">
                     {clashList.map((c) => {
                       const task = tasks.find((t) => t.id === c.taskId);
                       return (

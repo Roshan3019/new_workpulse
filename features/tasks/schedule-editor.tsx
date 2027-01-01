@@ -9,7 +9,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
-const inputCls = "h-11 w-full rounded-card border border-border bg-surface px-3 text-base md:text-sm focus:border-primary";
+const inputCls = "h-control w-full rounded-card border border-border bg-surface px-4 text-body focus:border-primary max-md:min-h-12";
 
 /**
  * Book, move, or cancel a task's time. Admins can book anyone; members can only book
@@ -88,7 +88,7 @@ export function ScheduleEditor({ task }: { task: Task }) {
   return (
     <div className="space-y-4">
       <div>
-        <div className="label mb-1.5">Booked now</div>
+        <div className="label mb-2">Booked now</div>
         {existing.length === 0 ? (
           <p className="hint">Not scheduled yet.</p>
         ) : (
@@ -96,10 +96,10 @@ export function ScheduleEditor({ task }: { task: Task }) {
             {existing.map((b) => {
               const p = people.find((x) => x.id === b.personId);
               return (
-                <li key={b.id} className="card px-3 py-2 flex items-center gap-3">
+                <li key={b.id} className="card flex items-center gap-4 px-4 py-2">
                   {p && <Avatar name={p.name} color={p.color} size={28} />}
                   <div>
-                    <div className="text-sm font-medium">{p?.name ?? "Unknown"}</div>
+                    <div className="text-body font-medium">{p?.name ?? "Unknown"}</div>
                     <div className="hint">{formatRange(b.startsAt, b.endsAt)}</div>
                   </div>
                 </li>
@@ -111,23 +111,23 @@ export function ScheduleEditor({ task }: { task: Task }) {
 
       {canEdit && (
         <>
-          <div className="grid grid-cols-3 gap-2">
-            <label className="col-span-3 block">
-              <span className="label block mb-1.5">Date</span>
+          <div className="grid grid-cols-2 gap-4">
+            <label className="col-span-2 block">
+              <span className="label mb-2 block">Date</span>
               <input type="date" className={inputCls} value={dateKey} onChange={(e) => setDateKey(e.target.value)} />
             </label>
             <label className="block">
-              <span className="label block mb-1.5">Start</span>
+              <span className="label mb-2 block">Start</span>
               <input type="time" step={900} className={inputCls} value={start} onChange={(e) => setStart(e.target.value)} />
             </label>
             <label className="block">
-              <span className="label block mb-1.5">End</span>
+              <span className="label mb-2 block">End</span>
               <input type="time" step={900} className={inputCls} value={end} onChange={(e) => setEnd(e.target.value)} />
             </label>
           </div>
 
           <div>
-            <div className="label mb-1.5">People</div>
+            <div className="label mb-2">People</div>
             <ul className="space-y-2">
               {ranked.map(({ person, free, conflict }) => {
                 const active = personIds.includes(person.id);
@@ -137,12 +137,12 @@ export function ScheduleEditor({ task }: { task: Task }) {
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggle(person.id)}
-                      className={cn("w-full text-left card px-3 py-2 flex items-center gap-3", active && "border-primary ring-1 ring-primary")}
+                      className={cn("card flex min-h-16 w-full items-center gap-4 px-4 py-2 text-left", active && "border-primary ring-1 ring-primary")}
                     >
                       <Avatar name={person.name} color={person.color} size={28} />
                       <span className="flex-1">
-                        <span className="block text-sm font-medium">{person.name}</span>
-                        <span className={cn("block text-[13px]", free ? "text-free-fg" : "text-secondary")}>
+                        <span className="block text-body font-medium">{person.name}</span>
+                        <span className={cn("block text-caption", free ? "text-free-fg" : "text-secondary")}>
                           {free ? "Free for this time" : conflict}
                         </span>
                       </span>
@@ -153,9 +153,9 @@ export function ScheduleEditor({ task }: { task: Task }) {
             </ul>
           </div>
 
-          {problem && <p className="text-[13px] text-warn-fg bg-warn-bg rounded-card px-3 py-2">{problem}</p>}
-          {error && <p role="alert" className="text-sm text-overdue-fg">{error}</p>}
-          {notice && <p role="status" className="text-sm text-free-fg">{notice}</p>}
+          {problem && <p className="text-caption text-warn-fg bg-warn-bg rounded-card px-4 py-2">{problem}</p>}
+          {error && <p role="alert" className="text-body text-overdue-fg">{error}</p>}
+          {notice && <p role="status" className="text-body text-free-fg">{notice}</p>}
 
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={save} disabled={saving || problem !== null}>

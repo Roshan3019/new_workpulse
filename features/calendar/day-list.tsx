@@ -18,18 +18,18 @@ export function DayList({ days, onTaskClick }: { days: PersonDay[]; onTaskClick:
         const status = day.isHoliday ? S.today.holiday : day.leaveToday ? S.today.onLeave : !day.isWorkingDay ? S.today.offToday : null;
         const items = [...day.free, ...day.items, ...day.holds].sort((a, b) => a.startMin - b.startMin);
         return (
-          <li key={person.id} className="p-3">
-            <div className="flex items-center gap-3">
+          <li key={person.id} className="p-4">
+            <div className="flex items-center gap-4">
               <Avatar name={person.name} color={person.color} size={32} />
               <div className="min-w-0">
-                <div className="truncate text-sm font-medium">{person.name}</div>
-                <div className="text-[13px] text-secondary tabular-nums">
+                <div className="truncate text-body font-medium">{person.name}</div>
+                <div className="text-caption text-secondary tabular-nums">
                   {status ?? fmtWallRange(hhmmToMin(person.workStart), hhmmToMin(person.workEnd))}
                 </div>
               </div>
             </div>
             {items.length > 0 && (
-              <ul className="mt-2 pl-11">
+              <ul className="mt-2 pl-12">
                 {items.map((item, i) => (
                   <DayListItem key={`${item.kind}-${i}`} item={item} personName={person.name} onTaskClick={onTaskClick} />
                 ))}
@@ -52,21 +52,21 @@ function DayListItem({ item, personName, onTaskClick }: { item: TimelineItem; pe
     item.label;
   const content = (
     <>
-      <span className="w-36 shrink-0 text-[13px] text-secondary tabular-nums">{range}</span>
-      <span className="min-w-0 truncate text-sm">{label}</span>
+      <span className="w-32 shrink-0 text-caption text-secondary tabular-nums">{range}</span>
+      <span className="min-w-0 truncate text-body">{label}</span>
     </>
   );
   if (item.kind === "block" && item.task) {
     const task = item.task;
     return (
       <li>
-        <button type="button" onClick={() => onTaskClick(task)} className="flex min-h-[44px] w-full items-center gap-3 rounded-card px-2 text-left hover:bg-bg">
+        <button type="button" onClick={() => onTaskClick(task)} className="flex min-h-12 w-full items-center gap-4 rounded-card px-2 text-left hover:bg-bg">
           {content}
         </button>
       </li>
     );
   }
-  return <li className="flex min-h-[44px] items-center gap-3 px-2">{content}</li>;
+  return <li className="flex min-h-12 items-center gap-4 px-2">{content}</li>;
 }
 
 /** A hold on the phone list: dashed. Admins can open it to confirm or release. */
@@ -76,11 +76,11 @@ function HoldListItem({ item, personName, range }: { item: TimelineItem; personN
   const aria = S.holds.barAria(item.label, range);
   const content = (
     <>
-      <span className="w-36 shrink-0 text-[13px] text-secondary tabular-nums">{range}</span>
-      <span className="min-w-0 truncate text-sm text-primary">{item.label}</span>
+      <span className="w-32 shrink-0 text-caption text-secondary tabular-nums">{range}</span>
+      <span className="min-w-0 truncate text-body text-primary">{item.label}</span>
     </>
   );
-  const className = "flex min-h-[44px] w-full items-center gap-3 rounded-card border border-dashed border-primary px-2 text-left";
+  const className = "flex min-h-12 w-full items-center gap-4 rounded-card border border-dashed border-primary px-2 text-left";
   return (
     <li>
       {isAdmin && item.holdId ? (

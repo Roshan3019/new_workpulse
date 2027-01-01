@@ -36,17 +36,17 @@ export function JoinRequestsCard() {
   }
 
   return (
-    <section className="card p-5 mt-4" aria-labelledby="join-requests-title">
+    <section className="card p-6" aria-labelledby="join-requests-title">
       <h2 id="join-requests-title" className="font-semibold">{S.flows.joinRequests}</h2>
-      {error && <p role="alert" className="mt-2 text-sm text-overdue-fg">{error}</p>}
-      {rows.length === 0 && <p className="hint mt-2">{S.flows.noJoinRequests}</p>}
-      <ul className="mt-3 space-y-3">
+      {error && <p role="alert" className="mt-4 text-body text-overdue-fg">{error}</p>}
+      {rows.length === 0 && <p className="hint mt-4">{S.flows.noJoinRequests}</p>}
+      <ul className="mt-4 space-y-4">
         {rows.map((r) => (
-          <li key={r.id} className="rounded-card border border-border p-3 space-y-3">
+          <li key={r.id} className="space-y-4 rounded-card border border-border p-4">
             <div>
-              <div className="text-sm font-medium">{r.display_name || r.email}</div>
+              <div className="text-body font-medium">{r.display_name || r.email}</div>
               <div className="hint truncate">{r.email}</div>
-              {r.message && <div className="mt-1 text-sm">{S.flows.joinMessage}: {r.message}</div>}
+              {r.message && <div className="mt-1 text-body">{S.flows.joinMessage}: {r.message}</div>}
             </div>
             <div className="flex flex-wrap gap-2" role="group" aria-label={S.flows.joinRoleLabel}>
               {(["member", "admin"] as const).map((role) => (
@@ -55,7 +55,7 @@ export function JoinRequestsCard() {
                   type="button"
                   aria-pressed={(roles[r.id] ?? "member") === role}
                   onClick={() => setRoles({ ...roles, [r.id]: role })}
-                  className={`h-9 px-3 rounded-card border text-sm ${(roles[r.id] ?? "member") === role ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary"}`}
+                  className={`h-control px-4 rounded-card border text-body max-md:min-h-12 ${(roles[r.id] ?? "member") === role ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary"}`}
                 >
                   {role === "member" ? S.people.member : S.people.admin}
                 </button>
@@ -66,9 +66,10 @@ export function JoinRequestsCard() {
                 {teams.map((t) => {
                   const picked = (teamPick[r.id] ?? []).includes(t.id);
                   return (
-                    <label key={t.id} className="inline-flex items-center gap-2 rounded-card border border-border px-3 h-9 text-sm">
+                    <label key={t.id} className="inline-flex h-control items-center gap-2 rounded-card border border-border px-4 text-body max-md:min-h-12">
                       <input
                         type="checkbox"
+                        className="h-5 w-5"
                         checked={picked}
                         onChange={(e) => {
                           const cur = teamPick[r.id] ?? [];

@@ -39,29 +39,29 @@ export function NotificationsBell({ placement = "up" }: { placement?: "up" | "do
   if (!ready) return null;
 
   return (
-    <div className="relative">
+    <div className="relative h-control w-control max-md:min-h-12 max-md:w-12">
       <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog" aria-label={S.notify.bellLabel(unread)} className="relative">
         <Bell size={20} strokeWidth={1.8} />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[11px] leading-[18px] text-center tabular-nums" aria-hidden="true">
+          <span className="absolute -right-0.5 -top-0.5 h-4 min-w-4 rounded-full bg-primary px-1 text-center text-caption font-medium leading-4 text-white tabular-nums" aria-hidden="true">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
       </Button>
       {open && (
-        <div role="dialog" aria-label={S.notify.title} className={placement === "up" ? "absolute left-0 bottom-full mb-2 z-40 w-80 max-w-[calc(100vw-2rem)] card p-3" : "absolute right-0 top-full mt-2 z-40 w-80 max-w-[calc(100vw-2rem)] card p-3"}>
-          <div className="flex items-center justify-between gap-2 px-1 pb-2">
-            <h2 className="font-semibold text-sm">{S.notify.title}</h2>
-            {unread > 0 && <button type="button" className="text-[13px] text-primary underline" onClick={markAllRead}>{S.notify.markAllRead}</button>}
+        <div role="dialog" aria-label={S.notify.title} className={placement === "up" ? "absolute left-0 bottom-full mb-2 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-panel border glass glass-text p-4" : "absolute right-0 top-full mt-2 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-panel border glass glass-text p-4"}>
+          <div className="flex items-center justify-between gap-4 pb-4">
+            <h2 className="text-body font-semibold">{S.notify.title}</h2>
+            {unread > 0 && <button type="button" className="min-h-10 text-caption text-primary underline underline-offset-2 max-md:min-h-12" onClick={markAllRead}>{S.notify.markAllRead}</button>}
           </div>
-          {error && <p role="alert" className="px-1 pb-2 text-sm text-overdue-fg">{error}</p>}
+          {error && <p role="alert" className="pb-2 text-caption text-overdue-fg">{error}</p>}
           {items.length === 0 ? (
-            <p className="hint px-1 py-2">{S.notify.empty}</p>
+            <p className="hint">{S.notify.empty}</p>
           ) : (
             <ul className="max-h-80 overflow-y-auto divide-y divide-border">
               {items.map((n) => (
-                <li key={n.id} className={n.readAt ? "px-1 py-2" : "px-1 py-2 bg-primary-soft/50"}>
-                  <div className="text-sm">{n.title}</div>
+                <li key={n.id} className={n.readAt ? "py-2" : "py-2"}>
+                  <div className="text-body">{n.title}</div>
                   <div className="hint tabular-nums">{new Date(n.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</div>
                 </li>
               ))}

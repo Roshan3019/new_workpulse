@@ -21,7 +21,8 @@ export function Avatar({ name, color, size = 32, className }: { name: string; co
     <span
       aria-hidden
       className={cn("inline-flex items-center justify-center rounded-full font-medium shrink-0", className)}
-      style={{ width: size, height: size, background: color, color: initialsColor(color), fontSize: size * 0.38 }}
+      // Only two type sizes are allowed for initials: caption (13px) for small avatars, body (16px) from 36px up.
+      style={{ width: size, height: size, background: color, color: initialsColor(color), fontSize: size >= 36 ? 16 : 13 }}
       title={name}
     >
       {initials}
@@ -40,7 +41,7 @@ export function AvatarStack({ people, max = 3, size = 28 }: { people: { id: stri
       ))}
       {rest > 0 && (
         <span style={{ marginLeft: -8 }} className="inline-flex items-center justify-center rounded-full bg-bg border border-border text-secondary text-[13px] font-medium ring-2 ring-surface" title={`${rest} more`}>
-          <span style={{ width: size, height: size, fontSize: size * 0.38 }} className="inline-flex items-center justify-center">+{rest}</span>
+          <span style={{ width: size, height: size, fontSize: size >= 36 ? 16 : 13 }} className="inline-flex items-center justify-center">+{rest}</span>
         </span>
       )}
     </span>

@@ -34,12 +34,13 @@ export function InsightCharts({ days, axis, nowMin, tasks, now }: { days: Person
   ].filter(Boolean).join(" · ") || S.today.nothingStuck;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <section className="card p-4" aria-label={S.today.freeByHour}>
-        <h2 className="font-semibold">{S.today.freeByHour}</h2>
-        <p className="hint mt-0.5">{S.today.freeByHourHint}</p>
+    <div className="grid gap-8 lg:grid-cols-2">
+      <section className="card p-6" aria-label={S.today.freeByHour}>
+        {/* Card heading sits at heading size; the hint and numbers at caption. */}
+        <h2>{S.today.freeByHour}</h2>
+        <p className="hint mt-1">{S.today.freeByHourHint}</p>
         <div
-          className="mt-4 flex items-end gap-1 sm:gap-1.5"
+          className="mt-4 flex items-end gap-1 sm:gap-2"
           role="img"
           aria-label={`${S.today.freeByHour}: ${buckets.map((b) => `${fmtWall(b.startMin)} — ${b.count}`).join(", ")}`}
         >
@@ -47,47 +48,47 @@ export function InsightCharts({ days, axis, nowMin, tasks, now }: { days: Person
             const isNow = b.startMin === nowHourStart;
             return (
               <div key={b.startMin} className="flex flex-1 flex-col items-center justify-end gap-1">
-                <span className={cn("h-5 text-[13px] leading-5 tabular-nums", isNow ? "font-semibold text-primary" : "text-secondary")}>
+                <span className={cn("text-caption font-medium leading-4 tabular-nums", isNow ? "font-semibold text-primary" : "text-secondary")}>
                   {b.count > 0 ? b.count : ""}
                 </span>
                 <div
                   aria-hidden="true"
                   title={`${fmtWall(b.startMin)}: ${b.count}`}
-                  className={cn("w-full rounded-t-md", isNow ? "bg-primary" : b.count > 0 ? "bg-free-fg/80" : "bg-border")}
+                  className={cn("w-full rounded-t-card", isNow ? "bg-primary" : b.count > 0 ? "bg-free-fg/80" : "bg-border")}
                   style={{ height: b.count > 0 ? Math.max(8, Math.round((b.count / maxFree) * 88)) : 4 }}
                 />
-                <span className="h-5 text-[13px] leading-5 text-secondary tabular-nums">{i % labelEvery === 0 ? fmtWall(b.startMin) : ""}</span>
+                <span className="h-4 text-caption leading-4 text-secondary tabular-nums">{i % labelEvery === 0 ? fmtWall(b.startMin) : ""}</span>
               </div>
             );
           })}
         </div>
-        <p className="mt-3 text-sm font-medium text-free-fg" role="status">
+        <p className="mt-4 text-body font-medium text-free-fg" role="status">
           {peak ? S.today.mostFree(fmtWallRange(peak.startMin, peak.startMin + 60), peak.count) : S.today.dayDone}
         </p>
       </section>
 
-      <section className="card p-4" aria-label={S.today.tasksByStatus}>
-        <div className="flex items-start justify-between gap-3">
+      <section className="card p-6" aria-label={S.today.tasksByStatus}>
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="font-semibold">{S.today.tasksByStatus}</h2>
-            <p className="hint mt-0.5">{S.today.viewTasks}</p>
+            <h2>{S.today.tasksByStatus}</h2>
+            <p className="hint mt-1">{S.today.viewTasks}</p>
           </div>
-          <Link href="/tasks" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline" aria-label={S.today.viewTasks}>
+          <Link href="/tasks" className="inline-flex h-control w-control shrink-0 items-center justify-center rounded-card text-body font-medium text-primary hover:bg-primary-soft max-md:min-h-12" aria-label={S.today.viewTasks}>
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
-        <div className="mt-4 space-y-2.5" role="img" aria-label={`${S.today.tasksByStatus}: ${statusRows.map((r) => `${r.label} ${r.count}`).join(", ")}`}>
+        <div className="mt-4 space-y-4" role="img" aria-label={`${S.today.tasksByStatus}: ${statusRows.map((r) => `${r.label} ${r.count}`).join(", ")}`}>
           {statusRows.map((r) => (
-            <div key={r.label} className="flex items-center gap-3">
-              <span className="w-28 shrink-0 text-sm">{r.label}</span>
-              <div className="h-5 flex-1 overflow-hidden rounded-md border border-border bg-bg" aria-hidden="true">
-                <div className={cn("h-full rounded-md", r.bar)} style={{ width: r.count > 0 ? `${Math.max(6, (r.count / maxStatus) * 100)}%` : "0%" }} />
+            <div key={r.label} className="flex items-center gap-4">
+              <span className="w-28 shrink-0 text-caption text-ink">{r.label}</span>
+              <div className="h-4 flex-1 overflow-hidden rounded-card border border-border bg-bg" aria-hidden="true">
+                <div className={cn("h-full rounded-card", r.bar)} style={{ width: r.count > 0 ? `${Math.max(6, (r.count / maxStatus) * 100)}%` : "0%" }} />
               </div>
-              <span className="w-8 shrink-0 text-right text-sm font-medium tabular-nums">{r.count}</span>
+              <span className="w-8 shrink-0 text-right text-caption font-medium text-ink tabular-nums">{r.count}</span>
             </div>
           ))}
         </div>
-        <p className={cn("mt-4 text-sm font-medium", overdueTasks.length > 0 ? "text-overdue-fg" : reviewTasks.length > 0 ? "text-warn-fg" : "text-free-fg")} role="status">
+        <p className={cn("mt-4 text-body font-medium", overdueTasks.length > 0 ? "text-overdue-fg" : reviewTasks.length > 0 ? "text-warn-fg" : "text-free-fg")} role="status">
           {statusInsight}
         </p>
       </section>

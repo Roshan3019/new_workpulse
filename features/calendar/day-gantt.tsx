@@ -11,7 +11,7 @@ import { isOverdue } from "@/lib/rules";
 import { axisRangeForDays, clippedRange, positionPct, widthPct } from "./gantt-layout";
 import { cn } from "@/lib/cn";
 
-const COLUMNS = "184px minmax(568px, 1fr)";
+const COLUMNS = "192px minmax(568px, 1fr)";
 
 export function DayGantt({ days, dateKey, onTaskClick }: { days: PersonDay[]; dateKey: string; onTaskClick: (task: Task) => void }) {
   const axis = axisRangeForDays(
@@ -27,17 +27,17 @@ export function DayGantt({ days, dateKey, onTaskClick }: { days: PersonDay[]; da
   return (
     <div>
       {/* Legend */}
-      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-secondary" aria-hidden="true">
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-caption text-secondary" aria-hidden="true">
         <span className="flex items-center gap-2">
-          <span className="h-3 w-8 rounded border border-l-4 border-primary/30 border-l-primary bg-primary-soft" />
+          <span className="h-3 w-8 rounded-card border border-l-4 border-primary/30 border-l-primary bg-primary-soft" />
           {S.calendar.legendTask}
         </span>
         <span className="flex items-center gap-2">
-          <span className="h-3 w-8 rounded border border-free-fg/30 bg-free-bg" />
+          <span className="h-3 w-8 rounded-card border border-free-fg/30 bg-free-bg" />
           {S.calendar.legendFree}
         </span>
         <span className="flex items-center gap-2">
-          <span className="h-3 w-8 rounded border border-warn-fg/30 bg-warn-bg" style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(138,90,0,0.18) 0 5px, transparent 5px 10px)" }} />
+          <span className="h-3 w-8 rounded-card border border-warn-fg/30 bg-warn-bg" style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(138,90,0,0.18) 0 5px, transparent 5px 10px)" }} />
           {S.calendar.legendUnavailable}
         </span>
       </div>
@@ -46,16 +46,16 @@ export function DayGantt({ days, dateKey, onTaskClick }: { days: PersonDay[]; da
         <div className="min-w-[780px]">
           {/* Time axis */}
           <div className="grid" style={{ gridTemplateColumns: COLUMNS }}>
-            <div className="sticky left-0 z-20 flex h-10 items-end border-b border-border bg-surface px-3 pb-2 text-[13px] font-medium text-secondary">
+            <div className="sticky left-0 z-20 flex h-12 items-end border-b border-border bg-surface px-4 pb-2 text-caption font-medium text-secondary">
               {S.calendar.dayTimeline}
             </div>
-            <div className="relative h-10 border-b border-border bg-surface" aria-hidden="true">
+            <div className="relative h-12 border-b border-border bg-surface" aria-hidden="true">
               {ticks.map((tick) => {
                 const left = positionPct(tick, axis);
                 return (
                   <span
                     key={tick}
-                    className={cn("absolute top-2.5 -translate-x-1/2 whitespace-nowrap text-[13px] text-secondary tabular-nums", left === 0 && "translate-x-0", left === 100 && "-translate-x-full")}
+                    className={cn("absolute top-3 -translate-x-1/2 whitespace-nowrap text-caption text-secondary tabular-nums", left === 0 && "translate-x-0", left === 100 && "-translate-x-full")}
                     style={{ left: `${left}%` }}
                   >
                     {fmtWall(tick)}
@@ -102,16 +102,16 @@ function DayRow({
   return (
     <div role="group" aria-label={summary} className="grid border-t border-border first:border-t-0" style={{ gridTemplateColumns: COLUMNS }}>
       {/* Person */}
-      <div className="sticky left-0 z-10 flex h-14 items-center gap-3 border-r border-border bg-surface px-3">
+      <div className="sticky left-0 z-10 flex h-16 items-center gap-4 border-r border-border bg-surface px-4">
         <Avatar name={person.name} color={person.color} size={32} />
         <div className="min-w-0 leading-tight">
-          <div className="truncate text-sm font-medium">{person.name}</div>
-          <div className="truncate text-[13px] text-secondary tabular-nums">{fmtWallRange(hhmmToMin(person.workStart), hhmmToMin(person.workEnd))}</div>
+          <div className="truncate text-body font-medium">{person.name}</div>
+          <div className="truncate text-caption text-secondary tabular-nums">{fmtWallRange(hhmmToMin(person.workStart), hhmmToMin(person.workEnd))}</div>
         </div>
       </div>
 
       {/* Timeline */}
-      <div className="relative h-14 overflow-hidden bg-bg">
+      <div className="relative h-16 overflow-hidden bg-bg">
         {ticks.map((tick) => (
           <span key={tick} aria-hidden="true" className="absolute inset-y-0 w-px bg-border" style={{ left: `${positionPct(tick, axis)}%` }} />
         ))}
@@ -126,9 +126,9 @@ function DayRow({
           if (!range) return null;
           const duration = item.endMin - item.startMin;
           return (
-            <span key={`free-${i}`} aria-hidden="true" className="absolute top-2.5 flex h-9 items-center overflow-hidden rounded-md border border-free-fg/25 bg-free-bg px-2" style={barStyle(range, axis)}>
+            <span key={`free-${i}`} aria-hidden="true" className="absolute top-2 flex h-12 items-center overflow-hidden rounded-card border border-free-fg/25 bg-free-bg px-2" style={barStyle(range, axis)}>
               {duration >= 45 && (
-                <span className="truncate whitespace-nowrap text-[13px] font-medium text-free-fg">
+                <span className="truncate whitespace-nowrap text-caption font-medium text-free-fg">
                   {duration >= 120 ? `${S.today.free} ${fmtWallRange(item.startMin, item.endMin)}` : S.today.free}
                 </span>
               )}
@@ -144,11 +144,11 @@ function DayRow({
           return (
             <span
               key={`unavail-${i}`}
-              className="absolute top-2.5 flex h-9 items-center overflow-hidden rounded-md border border-warn-fg/30 bg-warn-bg px-2 text-warn-fg"
+              className="absolute top-2 flex h-12 items-center overflow-hidden rounded-card border border-warn-fg/30 bg-warn-bg px-2 text-warn-fg"
               style={{ ...barStyle(range, axis), backgroundImage: "repeating-linear-gradient(45deg, rgba(138,90,0,0.16) 0 6px, transparent 6px 12px)" }}
             >
               <span className="sr-only">{`${label} ${fmtWallRange(item.startMin, item.endMin)}`}</span>
-              {item.endMin - item.startMin >= 90 && <span aria-hidden="true" className="truncate whitespace-nowrap text-[13px] font-medium">{label}</span>}
+              {item.endMin - item.startMin >= 90 && <span aria-hidden="true" className="truncate whitespace-nowrap text-caption font-medium">{label}</span>}
             </span>
           );
         })}
@@ -165,7 +165,7 @@ function DayRow({
 
         {/* Holiday / day off label */}
         {(day.isHoliday || !day.isWorkingDay) && (
-          <span className="absolute inset-0 flex items-center justify-center text-[13px] font-medium text-secondary">
+          <span className="absolute inset-0 flex items-center justify-center text-caption font-medium text-secondary">
             {day.isHoliday ? S.calendar.holidayMark : S.today.offToday}
           </span>
         )}
@@ -187,11 +187,11 @@ function HoldBar({ item, axis, personName }: { item: TimelineItem; axis: ReturnT
   if (!range) return null;
   const timeLabel = fmtWallRange(item.startMin, item.endMin);
   const aria = S.holds.barAria(item.label, timeLabel);
-  const className = "absolute top-1/2 flex h-9 -translate-y-1/2 items-center gap-1.5 overflow-hidden rounded-md border border-dashed border-primary bg-transparent px-2 text-primary";
+  const className = "absolute top-1/2 flex h-10 -translate-y-1/2 items-center gap-1 overflow-hidden rounded-card border border-dashed border-primary bg-transparent px-2 text-primary";
   const content = (
     <>
-      <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium">{item.label}</span>
-      {item.endMin - item.startMin >= 180 && <span aria-hidden="true" className="shrink-0 text-[13px] tabular-nums text-secondary">{timeLabel}</span>}
+      <span className="min-w-0 flex-1 truncate text-left text-caption font-medium">{item.label}</span>
+      {item.endMin - item.startMin >= 180 && <span aria-hidden="true" className="shrink-0 text-caption tabular-nums text-secondary">{timeLabel}</span>}
     </>
   );
   function open() {
@@ -236,12 +236,12 @@ function TaskBar({ item, axis, nowDate, onTaskClick }: { item: TimelineItem; axi
   const content = (
     <>
       {client && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: client.color }} />}
-      <span className="min-w-0 flex-1 truncate text-left text-[13px] font-medium">{item.label}</span>
-      {duration >= 180 && <>{" "}<span aria-hidden="true" className="shrink-0 text-[13px] text-secondary tabular-nums">{timeLabel}</span></>}
+      <span className="min-w-0 flex-1 truncate text-left text-caption font-medium">{item.label}</span>
+      {duration >= 180 && <>{" "}<span aria-hidden="true" className="shrink-0 text-caption text-secondary tabular-nums">{timeLabel}</span></>}
     </>
   );
   const className = cn(
-    "absolute top-1/2 flex h-9 -translate-y-1/2 items-center gap-1.5 overflow-hidden rounded-md border border-primary/25 bg-primary-soft px-2 text-ink",
+    "absolute top-1/2 flex h-10 -translate-y-1/2 items-center gap-1 overflow-hidden rounded-card border border-primary/25 bg-primary-soft px-2 text-ink",
     overdue && "ring-1 ring-inset ring-overdue-fg/60"
   );
   const style: CSSProperties = {

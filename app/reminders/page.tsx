@@ -17,6 +17,8 @@ const EMAIL_DEFAULT_ON: Ev[] = ["assigned", "schedule_changed", "schedule_cancel
 
 const WHATSAPP_ON = process.env.NEXT_PUBLIC_WHATSAPP_ENABLED === "true";
 
+const inputCls = "h-control w-full rounded-card border border-border bg-surface px-4 text-body placeholder:text-secondary max-md:min-h-12";
+
 export default function RemindersPage() {
   const ws = useWorkspace();
   const { supabase, studioId, me, isAdmin } = ws;
@@ -86,31 +88,31 @@ export default function RemindersPage() {
 
   return (
     <AppShell role={isAdmin ? "admin" : "member"}>
-      <h1 className="text-2xl font-semibold">{S.reminders.title}</h1>
-      <p className="mt-2 text-secondary">{S.reminders.intro}</p>
+      <h1 className="text-title">{S.reminders.title}</h1>
+      <p className="mt-2 text-body text-secondary">{S.reminders.intro}</p>
 
-      {error && <p role="alert" className="mt-3 text-sm text-overdue-fg">{error}</p>}
-      {message && <p role="status" className="mt-3 text-sm text-free-fg">{message}</p>}
+      {error && <p role="alert" className="mt-4 text-body text-overdue-fg">{error}</p>}
+      {message && <p role="status" className="mt-4 text-body text-free-fg">{message}</p>}
 
       {!loaded ? (
         <p className="hint mt-6">{S.reminders.loading}</p>
       ) : (
         <section aria-labelledby="reminder-events" className="mt-6">
-          <h2 id="reminder-events" className="text-lg font-semibold">{S.reminders.eventsHeading}</h2>
-          <table className="mt-3 w-full text-left text-[15px]">
+          <h2 id="reminder-events">{S.reminders.eventsHeading}</h2>
+          <table className="mt-4 w-full text-left text-body">
             <thead>
               <tr className="text-secondary">
-                <th scope="col" className="py-2 font-medium">{" "}</th>
-                <th scope="col" className="py-2 font-medium">{S.reminders.email}</th>
-                <th scope="col" className="py-2 font-medium">{S.reminders.whatsapp}</th>
+                <th scope="col" className="px-0 py-2 font-medium">{" "}</th>
+                <th scope="col" className="px-0 py-2 font-medium">{S.reminders.email}</th>
+                <th scope="col" className="px-0 py-2 font-medium">{S.reminders.whatsapp}</th>
               </tr>
             </thead>
             <tbody>
               {events.map((ev) => (
                 <tr key={ev} className="border-t border-border">
-                  <th scope="row" className="py-3 pr-4 font-normal">{S.reminders.eventLabel[ev]}</th>
-                  <td className="py-3">
-                    <label className="flex min-h-11 items-center gap-2">
+                  <th scope="row" className="px-0 py-4 pr-4 font-normal">{S.reminders.eventLabel[ev]}</th>
+                  <td className="px-0 py-4">
+                    <label className="flex min-h-12 items-center gap-4">
                       <input
                         type="checkbox"
                         className="h-5 w-5"
@@ -121,8 +123,8 @@ export default function RemindersPage() {
                       <span className="sr-only">{S.reminders.email}</span>
                     </label>
                   </td>
-                  <td className="py-3">
-                    <label className="flex min-h-11 items-center gap-2">
+                  <td className="px-0 py-4">
+                    <label className="flex min-h-12 items-center gap-4">
                       <input
                         type="checkbox"
                         className="h-5 w-5"
@@ -139,19 +141,19 @@ export default function RemindersPage() {
             </tbody>
           </table>
 
-          <h2 className="mt-8 text-lg font-semibold">{S.reminders.whatsappHeading}</h2>
+          <h2 className="mt-8">{S.reminders.whatsappHeading}</h2>
           {!WHATSAPP_ON ? (
             <p className="hint mt-2">{S.reminders.whatsappOff}</p>
           ) : whatsappOn ? (
-            <div className="mt-2 space-y-3">
-              <p>{S.reminders.whatsappOn} {consent?.phone}</p>
+            <div className="mt-4 space-y-4">
+              <p className="text-body">{S.reminders.whatsappOn} {consent?.phone}</p>
               <Button variant="secondary" onClick={turnOffWhatsapp}>{S.reminders.turnOffWhatsapp}</Button>
             </div>
           ) : (
-            <div className="mt-2 space-y-4 max-w-md">
+            <div className="mt-4 max-w-md space-y-4">
               <p className="text-secondary">{S.reminders.whatsappOffNote}</p>
               <label className="block">
-                <span className="block text-sm font-medium">{S.reminders.phoneLabel}</span>
+                <span className="label mb-2 block">{S.reminders.phoneLabel}</span>
                 <input
                   type="tel"
                   inputMode="tel"
@@ -159,11 +161,11 @@ export default function RemindersPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+919876543210"
-                  className="mt-1 h-11 w-full rounded-card border border-border bg-surface px-3"
+                  className={inputCls}
                 />
-                <span className="hint block mt-1">{S.reminders.phoneHint}</span>
+                <span className="hint mt-2 block">{S.reminders.phoneHint}</span>
               </label>
-              <label className="flex items-start gap-3">
+              <label className="flex items-start gap-4">
                 <input type="checkbox" className="mt-1 h-5 w-5" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
                 <span>{S.reminders.whatsappConsent}</span>
               </label>
