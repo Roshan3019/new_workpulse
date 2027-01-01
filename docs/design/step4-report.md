@@ -121,6 +121,15 @@
   </div>
   <p class="muted">These two screens live outside the app shell, so they were the ones hit by the blank-preview bug from Step 2. They were re-shot here to confirm the page-background glow renders behind the card on both widths.</p>
 
+  <h2>Reminders and the notifications popover (found in the final sweep)</h2>
+  <div class="grid">
+    <figure><img src="../screenshots/step4-people-settings/reminders-after-1366.png" alt="Reminders page, desktop"><figcaption>Reminders (1366) — an admin-only screen that was still on 15px table text, 44px checkbox rows and 14px phone field; now 16/13/20/28, 64px rows and a 40px field</figcaption></figure>
+    <figure><img src="../screenshots/step4-people-settings/reminders-after-390.png" alt="Reminders page, phone"><figcaption>Reminders (390)</figcaption></figure>
+    <figure><img src="../screenshots/step4-people-settings/today-bell-after-1366.png" alt="Notifications popover, desktop"><figcaption>Notifications popover — 16px padding, 16px gaps, 40px "Mark all read" target; the 12px row offset is gone</figcaption></figure>
+    <figure><img src="../screenshots/step4-people-settings/today-bell-after-390.png" alt="Notifications popover, phone"><figcaption>Phone — same popover, 48px target</figcaption></figure>
+  </div>
+  <p class="muted">A final sweep of every file for off-grid spacing and legacy size classes turned up five leftovers: Reminders, the hold dialog (24px padding, 12px gaps, 20px heading), the notifications popover (12px padding and 4px row offsets), the My Day request form labels (6px) and one warning note in the Assign drawer (12px vertical padding). All five are fixed; the sweep now returns nothing outside the four sizes and the 8-point grid.</p>
+
   <h2>What did not change</h2>
   <p>No route, layout, navigation, label, colour, font family or data change. Invite by email (email, role, teams, join code, Copy code), pending invites, join requests, members with Deactivate/Reactivate, the four Settings cards with Save, team membership checkboxes, clients with colour, holidays with Add/Remove, and every task-panel tab (notes, schedule, comments, file links, history) behave exactly as before.</p>
 

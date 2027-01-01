@@ -49,18 +49,18 @@ export function NotificationsBell({ placement = "up" }: { placement?: "up" | "do
         )}
       </Button>
       {open && (
-        <div role="dialog" aria-label={S.notify.title} className={placement === "up" ? "absolute left-0 bottom-full mb-2 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-panel border glass glass-text p-3" : "absolute right-0 top-full mt-2 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-panel border glass glass-text p-3"}>
-          <div className="flex items-center justify-between gap-2 px-1 pb-2">
+        <div role="dialog" aria-label={S.notify.title} className={placement === "up" ? "absolute left-0 bottom-full mb-2 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-panel border glass glass-text p-4" : "absolute right-0 top-full mt-2 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-panel border glass glass-text p-4"}>
+          <div className="flex items-center justify-between gap-4 pb-4">
             <h2 className="text-body font-semibold">{S.notify.title}</h2>
-            {unread > 0 && <button type="button" className="text-caption text-primary underline underline-offset-2" onClick={markAllRead}>{S.notify.markAllRead}</button>}
+            {unread > 0 && <button type="button" className="min-h-10 text-caption text-primary underline underline-offset-2 max-md:min-h-12" onClick={markAllRead}>{S.notify.markAllRead}</button>}
           </div>
-          {error && <p role="alert" className="px-1 pb-2 text-caption text-overdue-fg">{error}</p>}
+          {error && <p role="alert" className="pb-2 text-caption text-overdue-fg">{error}</p>}
           {items.length === 0 ? (
-            <p className="hint px-1 py-2">{S.notify.empty}</p>
+            <p className="hint">{S.notify.empty}</p>
           ) : (
             <ul className="max-h-80 overflow-y-auto divide-y divide-border">
               {items.map((n) => (
-                <li key={n.id} className={n.readAt ? "px-1 py-2" : "px-1 py-2 bg-primary-soft/50"}>
+                <li key={n.id} className={n.readAt ? "py-2" : "py-2"}>
                   <div className="text-body">{n.title}</div>
                   <div className="hint tabular-nums">{new Date(n.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</div>
                 </li>

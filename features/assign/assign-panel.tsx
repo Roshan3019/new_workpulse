@@ -91,7 +91,7 @@ function AssignPanelBody() {
           {state.step === 2 && <StepWhen />}
           {state.step === 3 && <StepWho />}
           {saveError && <p role="alert" className="mt-4 text-body text-overdue-fg">{saveError}</p>}
-          {state.step === 3 && problem && !saveError && <p role="status" className="mt-4 rounded-card bg-warn-bg px-4 py-3 text-caption text-warn-fg">{problem}</p>}
+          {state.step === 3 && problem && !saveError && <p role="status" className="mt-4 rounded-card bg-warn-bg px-4 py-2 text-caption text-warn-fg">{problem}</p>}
         </div>
         <footer className="flex items-center justify-between gap-4 border-t border-border px-4 py-4">
           {state.step > 1 ? (

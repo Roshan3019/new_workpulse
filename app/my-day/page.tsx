@@ -112,17 +112,17 @@ export default function MyDayPage() {
           <p className="hint mt-1">{form === "leave" ? S.myDay.leaveHelp : S.myDay.busyHelp} {S.flows.timesHelp}</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <label className="block">
-              <span className="label mb-1.5 block">{S.flows.requestDate}</span>
+              <span className="label mb-2 block">{S.flows.requestDate}</span>
               <input type="date" min={todayKey()} value={formDate} onChange={(e) => setFormDate(e.target.value)} className="h-control w-full rounded-card border border-border bg-surface px-4 text-body max-md:min-h-12" />
             </label>
             <label className="block">
-              <span className="label mb-1.5 block">{S.flows.requestFrom}</span>
+              <span className="label mb-2 block">{S.flows.requestFrom}</span>
               <select value={fromMin} onChange={(e) => setFromMin(Number(e.target.value))} className="h-control w-full rounded-card border border-border bg-surface px-4 text-body max-md:min-h-12">
                 {TIME_OPTIONS.map((m) => <option key={m} value={m}>{fmtWall(m)}</option>)}
               </select>
             </label>
             <label className="block">
-              <span className="label mb-1.5 block">{S.flows.requestTo}</span>
+              <span className="label mb-2 block">{S.flows.requestTo}</span>
               <select value={toMin} onChange={(e) => setToMin(Number(e.target.value))} className="h-control w-full rounded-card border border-border bg-surface px-4 text-body max-md:min-h-12">
                 {TIME_OPTIONS.filter((m) => m > 0).map((m) => <option key={m} value={m}>{fmtWall(m)}</option>)}
               </select>
@@ -169,7 +169,7 @@ export default function MyDayPage() {
           <h2 className="mb-4 font-semibold">{S.myDay.nextUp}</h2>
           <ul className="card divide-y divide-border overflow-hidden">
             {rest.map((b, i) => (
-              <li key={i} className="flex min-h-12 items-center gap-4 px-4 py-3 max-md:min-h-16">
+              <li key={i} className="flex min-h-12 items-center gap-4 px-4 py-2 max-md:min-h-16">
                 <span className="w-32 shrink-0 text-caption text-secondary tabular-nums">{fmtWallRange(b.startMin, b.endMin)}</span>
                 <span className="min-w-0 flex-1 truncate text-body font-medium">{b.label}</span>
                 {b.task && <Badge status={b.task.status} label={S.status[b.task.status]} />}
