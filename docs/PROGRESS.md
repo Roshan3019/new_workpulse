@@ -6,14 +6,14 @@ Last updated: 2026-12-31 (after PR #7, merge `7d986a6` on `main`).
 
 | Phase / feature | Status | On `main` | Production database |
 | --- | --- | --- | --- |
-| Phase 1 — Prototype | Built, verified; awaiting approval | Yes | n/a |
+| Phase 1 — Prototype | Complete; approved | Yes | n/a |
 | Phase 2 — Database, login, people | Complete; approved | Yes | Migrations 1–6 applied (`phase2_*`) |
-| Phase 3 — Scheduling on live data | Built, verified; awaiting approval | Yes | Applied (`phase3_scheduling`) |
+| Phase 3 — Scheduling on live data | Complete; approved | Yes | Applied (`phase3_scheduling`) |
 | Phase 4 — Daily work | Complete; approved | Yes | Applied (`phase4_daily_work`) |
 | Phase 5 — Reminders | Complete; approved | Yes | Applied; sender deployed, cron scheduled |
 | Redesign Steps 1–5 | Built; Step 5 verified on sample data only | Yes (PR #6, PR #7) | n/a |
-| Feature 1 — Find a time | Built; awaiting approval | Yes | n/a |
-| Feature 2 — Holds (pencil-in) | Built; verified by tests, not yet on live data | Yes (PR #7) | Applied (`20261231154114_holds`) |
+| Feature 1 — Find a time | Complete; approved | Yes | n/a |
+| Feature 2 — Holds (pencil-in) | Complete; approved. Live-data browser checks not yet run | Yes (PR #7) | Applied (`20261231154114_holds`) |
 
 Open items are listed at the end of this file.
 
@@ -28,9 +28,9 @@ Open items are listed at the end of this file.
 - `tests/` — 9 unit test files, 102 tests.
 - `e2e/` — Playwright smoke test and the daily-work flow (skipped without sign-in secrets).
 
-## Phase 1 — Prototype (in review)
+## Phase 1 — Prototype (complete, approved)
 
-Status: built and verified; awaiting approval before Phase 2 (Phase 2 has since been approved).
+Status: complete and approved.
 
 - Project scaffold: Next.js 15, React 19, Tailwind 3, Radix, Vitest, Playwright config, CI workflow (typecheck → lint → test → build).
 - Theme: DayBoard palette, Figtree, 12px radius, light shadows; shared primitives (Button, Badge, Avatar, AvatarStack).
@@ -47,7 +47,7 @@ Status: built and verified; awaiting approval before Phase 2 (Phase 2 has since 
 - Live updates: the app subscribes to studio changes and reloads quietly.
 - Verified: `rls_isolation.sql` and `phase2_flows.sql` pass.
 
-## Phase 3 — Scheduling on live data (built, awaiting approval)
+## Phase 3 — Scheduling on live data (complete, approved)
 
 - Database (`20261229124007_phase3_scheduling`): no-overlap exclusion constraint per person on `work_blocks`; atomic RPCs `create_task_scheduled`, `set_task_schedule`, `clear_task_schedule`; clash messages in plain words; blocks refused over approved leave or busy time; approving leave refused over scheduled work.
 - Time rules: absolute instants, half-open `[start, end)`, IST day boundaries, midnight-crossing blocks clipped for display only.
@@ -85,13 +85,13 @@ Status: built and verified; awaiting approval before Phase 2 (Phase 2 has since 
   - Audit (sample data, axe-core, 360px and 1366px, zero and fifty people): no violations on Today, Calendar, Tasks, or My Day. No horizontal overflow at 360px.
   - Not verified: Settings and People (they need a signed-in session); any live data.
 
-## Feature 1 — Find a time (built, awaiting approval)
+## Feature 1 — Find a time (complete, approved)
 
 - Assign panel, When step: pick the hours, optionally one person, then "Find a time". It lists up to 3 earliest continuous free slots, one per free gap (pure `findSlots` in `lib/rules.ts`).
 - Search runs from now to the end of the due date, or 14 days without one. Picking a slot only fills person, date, and times; the user still confirms.
 - Tests: `tests/find-slots.test.ts` (16 tests).
 
-## Feature 2 — Holds / pencil-in (built, verified by tests; on `main`)
+## Feature 2 — Holds / pencil-in (complete, approved; on `main`)
 
 - A hold is a `work_blocks` row with `is_hold = true`, a label, and no task. It is never busy: it does not block bookings, Free now, or Find a time (which marks the slot "over a hold").
 - Admins place, confirm, and release holds. Members cannot see holds (RLS).
@@ -123,7 +123,7 @@ Status: built and verified; awaiting approval before Phase 2 (Phase 2 has since 
 - **Live verification:** Step 5 and holds have not been checked on the live app or with real data. Settings and People need a signed-in session.
 - **Reminder sender:** confirm `REMINDER_FROM` uses a verified sending domain before real reminders go out. Update `SETUP.md` to reflect what has been run.
 - **Sandbox access:** the development sandbox cannot reach the Supabase project or the Vercel deployments. Browser checks against live data need that access or a run on a developer machine.
-- **Approvals:** Phases 1 and 3 and Features 1 and 2 still need the client's approval to be recorded here. Phases 2, 4 and 5 are approved.
+- **Approvals:** all phases (1–5) and Features 1 and 2 are approved.
 
 ## Change log (recent)
 
