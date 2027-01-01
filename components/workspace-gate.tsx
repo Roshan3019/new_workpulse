@@ -46,7 +46,7 @@ function Message({ text, title, children }: { text: string; title?: string; chil
     <main className="flex min-h-screen items-center justify-center px-4">
       <div role={isError ? "alert" : "status"} className="card max-w-md p-6 text-center">
         {title && <h1 className="font-semibold text-overdue-fg">{title}</h1>}
-        <p className={title ? "mt-2 text-sm text-secondary" : "text-sm text-secondary"}>{text}</p>
+        <p className={title ? "mt-2 text-body text-secondary" : "text-body text-secondary"}>{text}</p>
         {children}
       </div>
     </main>

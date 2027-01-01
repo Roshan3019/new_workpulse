@@ -43,7 +43,7 @@ export function NotificationsBell({ placement = "up" }: { placement?: "up" | "do
       <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog" aria-label={S.notify.bellLabel(unread)} className="relative">
         <Bell size={20} strokeWidth={1.8} />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[11px] leading-[18px] text-center tabular-nums" aria-hidden="true">
+          <span className="absolute -right-0.5 -top-0.5 h-4 min-w-4 rounded-full bg-primary px-1 text-center text-caption font-medium leading-4 text-white tabular-nums" aria-hidden="true">
             {unread > 9 ? "9+" : unread}
           </span>
         )}

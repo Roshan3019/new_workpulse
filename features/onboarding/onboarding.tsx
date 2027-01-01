@@ -121,15 +121,15 @@ export function Onboarding({ session }: { session: Session }) {
   return (
     <Shell email={session.user.email ?? ""} onSignOut={signOut}>
       <p className="hint">{S.onboarding.intro}</p>
-      {error && <p role="alert" className="mt-3 text-sm text-overdue-fg">{error}</p>}
+      {error && <p role="alert" className="mt-4 text-body text-overdue-fg">{error}</p>}
 
       {invites.length > 0 && (
-        <section className="mt-5">
+        <section className="mt-6">
           <h2 className="font-semibold">{S.onboarding.invitesTitle}</h2>
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-4 space-y-2">
             {invites.map((inv) => (
-              <li key={inv.id} className="card flex items-center justify-between gap-3 px-4 py-3">
-                <span className="text-sm font-medium">{S.onboarding.invitedAs(inv.studioName, inv.role)}</span>
+              <li key={inv.id} className="card flex min-h-16 items-center justify-between gap-4 px-4 py-4">
+                <span className="text-body font-medium">{S.onboarding.invitedAs(inv.studioName, inv.role)}</span>
                 <Button size="sm" onClick={() => acceptInvite(inv.id)} disabled={busy}>{S.onboarding.accept}</Button>
               </li>
             ))}
@@ -140,16 +140,16 @@ export function Onboarding({ session }: { session: Session }) {
       <section className="mt-6 rounded-card bg-bg p-4">
         <h2 className="font-semibold">{S.onboarding.demoTitle}</h2>
         <p className="hint mt-1">{S.onboarding.demoBody}</p>
-        <Button className="mt-3" variant="secondary" onClick={startDemo} disabled={busy}>
+        <Button className="mt-4" variant="secondary" onClick={startDemo} disabled={busy}>
           {busy ? S.onboarding.demoWorking : S.onboarding.demoButton}
         </Button>
       </section>
 
       <section className="mt-6">
         <h2 className="font-semibold">{S.onboarding.createTitle}</h2>
-        <form onSubmit={createStudio} className="mt-2 flex flex-col gap-2 sm:flex-row">
+        <form onSubmit={createStudio} className="mt-4 flex flex-col gap-2 sm:flex-row">
           <input
-            className="h-11 flex-1 rounded-card border border-border px-3 text-sm"
+            className="h-control flex-1 rounded-card border border-border bg-surface px-4 text-body placeholder:text-secondary max-md:min-h-12"
             placeholder={S.onboarding.studioName}
             aria-label={S.onboarding.studioName}
             value={studioName}
@@ -162,9 +162,9 @@ export function Onboarding({ session }: { session: Session }) {
 
       <section className="mt-6">
         <h2 className="font-semibold">{S.onboarding.joinTitle}</h2>
-        <form onSubmit={joinByCode} className="mt-2 space-y-2">
+        <form onSubmit={joinByCode} className="mt-4 space-y-4">
           <input
-            className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm"
+            className="h-control w-full rounded-card border border-border bg-surface px-4 text-body placeholder:text-secondary max-md:min-h-12"
             placeholder={S.onboarding.joinCode}
             aria-label={S.onboarding.joinCode}
             value={code}
@@ -172,7 +172,7 @@ export function Onboarding({ session }: { session: Session }) {
             required
           />
           <input
-            className="h-11 w-full rounded-card border border-border px-3 text-sm"
+            className="h-control w-full rounded-card border border-border bg-surface px-4 text-body placeholder:text-secondary max-md:min-h-12"
             placeholder={S.onboarding.joinMessage}
             aria-label={S.onboarding.joinMessage}
             value={message}
@@ -189,11 +189,11 @@ function Shell({ email, onSignOut, children }: { email: string; onSignOut: () =>
   return (
     <main className="min-h-screen px-4 py-10">
       <div className="mx-auto max-w-lg card p-6">
-        <h1 className="text-2xl tracking-tight">{S.onboarding.title}</h1>
+        <h1 className="text-title tracking-tight">{S.onboarding.title}</h1>
         <div className="mt-4">{children}</div>
-        <div className="mt-8 flex items-center justify-between border-t border-border pt-4 text-[13px] text-secondary">
+        <div className="mt-8 flex items-center justify-between border-t border-border pt-4 text-caption text-secondary">
           <span>{S.onboarding.signedInAs(email)}</span>
-          <button className="underline" onClick={() => onSignOut()}>{S.auth.signOut}</button>
+          <button className="min-h-10 underline max-md:min-h-12" onClick={() => onSignOut()}>{S.auth.signOut}</button>
         </div>
       </div>
     </main>

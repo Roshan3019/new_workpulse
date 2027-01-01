@@ -16,7 +16,7 @@ function GoogleMark() {
   );
 }
 
-const INPUT = "h-11 w-full rounded-card border border-border bg-surface px-3 text-base md:text-sm placeholder:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+const INPUT = "h-control w-full rounded-card border border-border bg-surface px-4 text-body placeholder:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 max-md:min-h-12";
 
 export default function LoginPage() {
   const { supabase, refresh } = useWorkspaceContext();
@@ -75,29 +75,29 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="card w-full max-w-sm p-6">
-        <div className="mb-5 flex items-center gap-3">
+        <div className="mb-6 flex items-center gap-4">
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-card bg-primary text-white font-semibold">D</span>
           <span className="font-semibold">{S.appName}</span>
         </div>
         <Illustration className="mb-4 text-primary" />
-        <h1 className="text-2xl tracking-tight">{mode === "signin" ? S.auth.title : S.auth.signUpTitle}</h1>
-        <Button type="button" variant="secondary" className="mt-5 w-full" onClick={google} disabled={busy}>
+        <h1 className="text-title tracking-tight">{mode === "signin" ? S.auth.title : S.auth.signUpTitle}</h1>
+        <Button type="button" variant="secondary" className="mt-6 w-full" onClick={google} disabled={busy}>
           <GoogleMark /> {S.auth.google}
         </Button>
-        <div className="my-4 flex items-center gap-3 text-[13px] text-secondary" aria-hidden>
+        <div className="my-4 flex items-center gap-4 text-caption text-secondary" aria-hidden>
           <span className="h-px flex-1 bg-border" />{S.auth.or}<span className="h-px flex-1 bg-border" />
         </div>
-        <form onSubmit={submit} className="space-y-3">
+        <form onSubmit={submit} className="space-y-4">
           {mode === "signup" && (
             <input className={INPUT} placeholder={S.auth.name} aria-label={S.auth.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           )}
           <input type="email" className={INPUT} placeholder={S.auth.email} aria-label={S.auth.email} value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           <input type="password" minLength={6} className={INPUT} placeholder={S.auth.password} aria-label={S.auth.password} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete={mode === "signup" ? "new-password" : "current-password"} />
-          {error && <p role="alert" className="text-sm text-overdue-fg">{error}</p>}
-          {notice && <p role="status" className="text-sm text-free-fg">{notice}</p>}
+          {error && <p role="alert" className="text-body text-overdue-fg">{error}</p>}
+          {notice && <p role="status" className="text-body text-free-fg">{notice}</p>}
           <Button type="submit" className="w-full" loading={busy}>{busy ? S.auth.working : mode === "signin" ? S.auth.signIn : S.auth.signUp}</Button>
         </form>
-        <button type="button" className="mt-4 w-full rounded-card py-2 text-center text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(null); setNotice(null); }}>
+        <button type="button" className="mt-4 min-h-10 w-full rounded-card text-center text-body text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary max-md:min-h-12" onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setError(null); setNotice(null); }}>
           {mode === "signin" ? S.auth.switchToSignUp : S.auth.switchToSignIn}
         </button>
       </div>
