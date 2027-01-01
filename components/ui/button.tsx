@@ -5,8 +5,12 @@ import { Loader2 } from "lucide-react";
 import { forwardRef } from "react";
 import { cn } from "@/lib/cn";
 
+/**
+ * Control heights follow the premium UI grid: 40px, 48px for the large size and on small screens.
+ * `sm` is the compact size for dense rows (caption text), `md` the default, `lg` the 48px size.
+ */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-card text-sm font-medium transition-colors duration-150 touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-50 disabled:pointer-events-none aria-busy:cursor-progress",
+  "inline-flex items-center justify-center gap-2 rounded-card text-body font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:opacity-50 disabled:pointer-events-none aria-busy:cursor-progress",
   {
     variants: {
       variant: {
@@ -15,7 +19,12 @@ const buttonVariants = cva(
         ghost: "text-secondary hover:text-ink hover:bg-bg",
         danger: "bg-overdue-bg text-overdue-fg hover:bg-overdue-hover",
       },
-      size: { sm: "h-9 px-3 text-[13px]", md: "h-11 px-4", lg: "h-12 px-5 text-base" },
+      size: {
+        // max-md picks 48px on phones; from md up the minimum height is 40px.
+        sm: "max-md:min-h-12 max-md:px-4 px-4 text-caption gap-2 md:min-h-control",
+        md: "max-md:min-h-12 px-4 md:min-h-control",
+        lg: "max-md:min-h-12 px-6 md:min-h-control-lg",
+      },
     },
     defaultVariants: { variant: "primary", size: "md" },
   }

@@ -17,7 +17,7 @@ export interface HoldTarget {
   endMin: number;
 }
 
-const inputCls = "h-11 w-full rounded-control border border-border bg-surface px-3 text-[15px] text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+const inputCls = "h-control w-full rounded-control border border-border bg-surface px-4 text-body text-ink placeholder:text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 /**
  * Admin-only: confirm a hold as a real booking, or release it. Members never see holds, so this
@@ -68,9 +68,9 @@ export function HoldDialog({ target, onClose }: { target: HoldTarget | null; onC
       <div className="relative w-full max-w-md rounded-t-panel border border-border bg-surface p-5 shadow-lg sm:rounded-panel">
         <header className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <div className="text-[13px] text-secondary">{S.holds.dialogTitle}</div>
+            <div className="text-caption text-secondary">{S.holds.dialogTitle}</div>
             <div className="font-heading text-lg font-semibold text-ink">{current.personName}</div>
-            <div className="text-[13px] tabular-nums text-secondary">{time}</div>
+            <div className="text-caption tabular-nums text-secondary">{time}</div>
           </div>
           <button
             type="button"
@@ -83,12 +83,12 @@ export function HoldDialog({ target, onClose }: { target: HoldTarget | null; onC
         </header>
 
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-medium text-secondary">{S.holds.confirmName}</span>
+          <span className="mb-1.5 block text-caption font-medium text-secondary">{S.holds.confirmName}</span>
           <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} disabled={saving} />
         </label>
-        <p className="mt-2 text-[13px] text-secondary">{S.holds.confirmHelp}</p>
+        <p className="mt-2 text-caption text-secondary">{S.holds.confirmHelp}</p>
 
-        {error && <p role="alert" className="mt-3 rounded-control bg-overdue-bg px-3 py-2 text-[13px] text-overdue-fg">{error}</p>}
+        {error && <p role="alert" className="mt-3 rounded-control bg-overdue-bg px-3 py-2 text-caption text-overdue-fg">{error}</p>}
 
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
           <Button variant="secondary" onClick={() => run(() => releaseHold(context, current.holdId))} disabled={saving}>

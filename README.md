@@ -6,6 +6,11 @@ DayBoard is a calm scheduling app for small creative studios. An owner or admin 
 
 **Phase 3 (current, awaiting approval):** scheduling on live data — several assignees per task, edit/move/cancel bookings, and a database rule that stops overlapping bookings. **Phase 2:** multi-user app on Supabase (login, studios, invites and join codes, people, live tasks and schedule, real-time updates). Phase 1 was the clickable prototype with sample data; its screens and rules are kept.
 
+
+## Design system
+
+Visual rules live in `skills/premium-ui/SKILL.md` and in the Design rules section of `AGENTS.md`: 8-point spacing grid, four type sizes (28/36, 20/28, 16/24, 13/16), layered glass on floating layers only, and a static ambient light layer. Tokens are in `tailwind.config.ts` and `app/globals.css`. A per-screen audit and before/after screenshots live in `docs/design/` and `docs/screenshots/`.
+
 ## Screens
 
 Admin has exactly three main screens, plus People/Settings in the profile menu:

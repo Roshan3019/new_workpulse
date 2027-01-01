@@ -79,26 +79,27 @@ function AssignPanelBody() {
   return createPortal(
     <div ref={dialogRef} className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={S.assign.title}>
       <div className="absolute inset-0 bg-black/30" onClick={close} />
-      <div className="absolute inset-0 md:inset-y-0 md:left-auto md:right-0 md:w-[480px] bg-surface md:border-l border-border shadow-lg flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-        <header className="flex items-center justify-between px-5 h-14 border-b border-border">
-          <div className="font-semibold">{S.assign.title}</div>
+      {/* Drawer — floating layer: glass. The text area stays at least .92 opacity so it stays readable. */}
+      <div className="absolute inset-0 md:inset-y-0 md:left-auto md:right-0 md:w-[480px] glass glass-text md:border-l border-border flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+        <header className="flex items-center justify-between px-4 h-16 border-b border-border">
+          <h2 className="text-heading">{S.assign.title}</h2>
           <button onClick={close} className="touch-target inline-flex items-center justify-center rounded-card text-secondary hover:bg-bg" aria-label={S.taskPanel.close}><X size={20} /></button>
         </header>
         <StepIndicator step={state.step} />
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-4 py-4">
           {state.step === 1 && <StepWhat />}
           {state.step === 2 && <StepWhen />}
           {state.step === 3 && <StepWho />}
-          {saveError && <p role="alert" className="mt-3 text-sm text-overdue-fg">{saveError}</p>}
-          {state.step === 3 && problem && !saveError && <p role="status" className="mt-3 text-[13px] text-warn-fg bg-warn-bg rounded-card px-3 py-2">{problem}</p>}
+          {saveError && <p role="alert" className="mt-3 text-body text-overdue-fg">{saveError}</p>}
+          {state.step === 3 && problem && !saveError && <p role="status" className="mt-4 rounded-card bg-warn-bg px-4 py-3 text-caption text-warn-fg">{problem}</p>}
         </div>
-        <footer className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
+        <footer className="flex items-center justify-between gap-4 border-t border-border px-4 py-4">
           {state.step > 1 ? (
-            <Button variant="secondary" size="sm" onClick={() => setState({ step: (state.step - 1) as 1 | 2 | 3 })}><ChevronLeft size={16} /> {S.assign.back}</Button>
+            <Button variant="secondary" size="sm" onClick={() => setState({ step: (state.step - 1) as 1 | 2 | 3 })}><ChevronLeft size={16} aria-hidden="true" /> {S.assign.back}</Button>
           ) : <span />}
           {state.step < 3 ? (
             <Button size="sm" onClick={() => { if (state.step === 1 && !state.title.trim()) return; setState({ step: (state.step + 1) as 2 | 3 }); }}>
-              {S.assign.next} <ChevronRight size={16} />
+              {S.assign.next} <ChevronRight size={16} aria-hidden="true" />
             </Button>
           ) : (
             <div className="flex items-center gap-2">
@@ -108,7 +109,7 @@ function AssignPanelBody() {
                 </Button>
               )}
               <Button size="sm" onClick={create} disabled={saving || !state.title.trim() || problem !== null}>
-                <Check size={16} /> {S.assign.create}
+                <Check size={16} aria-hidden="true" /> {S.assign.create}
               </Button>
             </div>
           )}
@@ -121,15 +122,15 @@ function AssignPanelBody() {
 
 function StepIndicator({ step }: { step: number }) {
   return (
-    <ol className="flex items-center gap-2 px-5 py-3 border-b border-border" aria-label="Steps">
+    <ol className="flex items-center gap-2 px-4 py-4 border-b border-border" aria-label="Steps">
       {steps.map((label, i) => {
         const n = i + 1;
         const active = n === step;
         return (
-          <li key={label} className={cn("flex items-center gap-2 text-[13px]", active ? "text-ink font-medium" : "text-secondary")}>
-            <span className={cn("inline-flex h-6 w-6 items-center justify-center rounded-full text-xs", active ? "bg-primary text-white" : "bg-bg text-secondary")}>{n}</span>
+          <li key={label} className={cn("flex items-center gap-2 text-caption", active ? "text-ink font-semibold" : "text-secondary")}>
+            <span className={cn("inline-flex h-6 w-6 items-center justify-center rounded-full text-caption", active ? "bg-primary text-white" : "bg-surface text-secondary")}>{n}</span>
             {label}
-            {i < steps.length - 1 && <span className="h-px w-6 bg-border" aria-hidden />}
+            {i < steps.length - 1 && <span className="h-px w-8 bg-border" aria-hidden />}
           </li>
         );
       })}
@@ -147,7 +148,7 @@ function Field({ label, children, hint }: { label: string; children: React.React
   );
 }
 
-const inputCls = "w-full h-11 rounded-card border border-border bg-surface px-3 text-base md:text-sm placeholder:text-secondary focus:border-primary";
+const inputCls = "w-full h-control rounded-card border border-border bg-surface px-3 text-body placeholder:text-secondary focus:border-primary";
 
 function StepWhat() {
   const { state, setState } = useAssign();
@@ -178,7 +179,7 @@ function StepWhat() {
         <input type="date" className={inputCls} value={state.dueDate} onChange={(e) => setState({ dueDate: e.target.value })} />
       </Field>
       <details className="card p-4">
-        <summary className="text-sm font-medium cursor-pointer">Optional details</summary>
+        <summary className="text-body font-medium cursor-pointer">Optional details</summary>
         <div className="mt-3 space-y-4">
           <Field label={S.assign.notesLabel}>
             <textarea className={cn(inputCls, "h-20 py-2")} value={state.notes} onChange={(e) => setState({ notes: e.target.value })} />
@@ -186,7 +187,7 @@ function StepWhat() {
           <Field label={S.assign.priorityLabel}>
             <div className="flex gap-2">
               {(["normal", "urgent"] as const).map((p) => (
-                <button key={p} type="button" onClick={() => setState({ priority: p })} className={cn("h-11 px-4 rounded-card border text-sm", state.priority === p ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary")}>
+                <button key={p} type="button" onClick={() => setState({ priority: p })} className={cn("h-control px-4 rounded-card border text-body", state.priority === p ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary")}>
                   {p === "normal" ? S.assign.normal : S.assign.urgent}
                 </button>
               ))}
@@ -237,7 +238,7 @@ function StepWhen() {
               type="button"
               aria-pressed={selectedHours === h}
               onClick={() => setState({ end: endAfter(state.start, h * 60) })}
-              className={cn("h-11 px-4 rounded-card border text-sm", selectedHours === h ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary")}
+              className={cn("h-control px-4 rounded-card border text-body", selectedHours === h ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary")}
             >
               {h}h
             </button>
@@ -258,7 +259,7 @@ function StepWhen() {
       </div>
       <label className="flex items-center gap-3 card p-4">
         <input type="checkbox" className="h-5 w-5" checked={state.scheduleLater} onChange={(e) => setState({ scheduleLater: e.target.checked })} />
-        <span className="text-sm">{S.assign.scheduleLater}</span>
+        <span className="text-body">{S.assign.scheduleLater}</span>
       </label>
     </div>
   );
@@ -324,7 +325,7 @@ function FindTime({ durationMin }: { durationMin: number }) {
         <Button variant="secondary" size="md" onClick={search}>{S.assign.findButton}</Button>
       </div>
       {results && results.length === 0 && (
-        <p role="status" className="text-[13px] text-warn-fg bg-warn-bg rounded-card px-3 py-2">
+        <p role="status" className="text-caption text-warn-fg bg-warn-bg rounded-card px-3 py-2">
           {S.assign.noSlot(hoursText(durationMin), noSlotWhen)}
         </p>
       )}
@@ -339,10 +340,10 @@ function FindTime({ durationMin }: { durationMin: number }) {
                   <button
                     type="button"
                     onClick={() => choose(slot)}
-                    className="w-full min-h-[44px] text-left rounded-card border border-border bg-surface px-4 py-2 text-sm transition-colors duration-150 hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="w-full min-h-[44px] text-left rounded-card border border-border bg-surface px-4 py-2 text-body transition-colors duration-150 hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     {label}
-                    {slot.overHold && <span className="mt-0.5 block text-[13px] text-secondary">{S.holds.overHold(slot.overHold)}</span>}
+                    {slot.overHold && <span className="mt-0.5 block text-caption text-secondary">{S.holds.overHold(slot.overHold)}</span>}
                   </button>
                 </li>
               );
@@ -408,7 +409,7 @@ function StepWho() {
   return (
     <div className="space-y-3">
       <p className="hint">{S.assign.whoHelp}</p>
-      {timeProblem && <p className="text-[13px] text-warn-fg bg-warn-bg rounded-card px-3 py-2">{timeProblem}</p>}
+      {timeProblem && <p className="text-caption text-warn-fg bg-warn-bg rounded-card px-3 py-2">{timeProblem}</p>}
       <ul className="space-y-2">
         {ranked.map(({ person, free, conflict, kind }) => {
           const active = state.personIds.includes(person.id);
@@ -422,11 +423,11 @@ function StepWho() {
               >
                 <span className="flex-1">
                   <span className="block font-medium">{person.name}</span>
-                  <span className={cn("block text-[13px]", free ? "text-free-fg" : "text-secondary")}>
+                  <span className={cn("block text-caption", free ? "text-free-fg" : "text-secondary")}>
                     {free ? `${S.assign.freeSlot} ${fmtWallRange(startMin, endMin)}` : conflict ?? S.assign.conflict}
                   </span>
                 </span>
-                {!free && <span className="text-[13px] text-warn-fg bg-warn-bg rounded-full px-2 py-0.5">{conflictBadge(kind)}</span>}
+                {!free && <span className="text-caption text-warn-fg bg-warn-bg rounded-full px-2 py-0.5">{conflictBadge(kind)}</span>}
               </button>
             </li>
           );

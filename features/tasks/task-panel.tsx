@@ -139,7 +139,7 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
                   aria-pressed={shownStatus === st}
                   disabled={!isAdmin && !memberCanMove(task.status, st, task.needsReview)}
                   onClick={() => changeStatus(st)}
-                  className={cn("h-9 px-3 rounded-card border text-sm disabled:opacity-40 disabled:cursor-not-allowed", shownStatus === st ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary hover:bg-bg")}
+                  className={cn("h-8 px-3 rounded-card border text-body disabled:opacity-40 disabled:cursor-not-allowed", shownStatus === st ? "border-primary bg-primary-soft text-primary" : "border-border text-secondary hover:bg-bg")}
                 >
                   {S.status[st]}
                 </button>
@@ -150,7 +150,7 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
 
         <div className="flex gap-1 px-3 pt-3 overflow-x-auto border-b border-border" role="tablist" aria-label={task.title}>
           {tabs.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={cn("flex items-center gap-2 px-3 h-10 text-sm whitespace-nowrap rounded-card", tab === t.id ? "bg-primary-soft text-primary" : "text-secondary hover:bg-bg")}>
+            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={cn("flex items-center gap-2 px-3 h-10 text-body whitespace-nowrap rounded-card", tab === t.id ? "bg-primary-soft text-primary" : "text-secondary hover:bg-bg")}>
               <t.icon size={16} /> {t.label}
             </button>
           ))}
@@ -159,20 +159,20 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {tab === "notes" && (
             <div className="space-y-4">
-              <p className="text-sm whitespace-pre-wrap">{task.notes || <span className="text-secondary">No notes yet.</span>}</p>
+              <p className="text-body whitespace-pre-wrap">{task.notes || <span className="text-secondary">No notes yet.</span>}</p>
               <div className="flex items-center gap-2">
                 <span className="hint">{S.tasks.due}:</span>
-                <span className="text-sm">{task.dueAt ? formatTime(task.dueAt) : S.tasks.notScheduled}</span>
+                <span className="text-body">{task.dueAt ? formatTime(task.dueAt) : S.tasks.notScheduled}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="hint">{S.tasks.person}:</span>
                 <span className="flex gap-1">{assignees.map((a) => <Avatar key={a.id} name={a.name} color={a.color} size={24} />)}</span>
-                <span className="text-sm">{assignees.map((a) => a.name).join(", ") || "Unassigned"}</span>
+                <span className="text-body">{assignees.map((a) => a.name).join(", ") || "Unassigned"}</span>
               </div>
             </div>
           )}
           {tab === "schedule" && <ScheduleEditor task={task} />}
-          {error && <p role="alert" className="mb-3 text-sm text-overdue-fg">{error}</p>}
+          {error && <p role="alert" className="mb-3 text-body text-overdue-fg">{error}</p>}
           {tab === "comments" && (
             <div className="space-y-3">
               {detail.comments.map((c) => {
@@ -181,14 +181,14 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
                   <div key={c.id} className="flex gap-2">
                     {author && <Avatar name={author.name} color={author.color} size={28} />}
                     <div className="card px-3 py-2">
-                      <div className="text-[13px] font-medium">{author?.name}</div>
-                      <div className="text-sm">{c.body}</div>
+                      <div className="text-caption font-medium">{author?.name}</div>
+                      <div className="text-body">{c.body}</div>
                     </div>
                   </div>
                 );
               })}
               <div className="flex gap-2">
-                <input className="flex-1 h-11 rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.taskPanel.addComment} value={comment} onChange={(e) => setComment(e.target.value)} />
+                <input className="flex-1 h-control rounded-card border border-border px-3 text-body" placeholder={S.taskPanel.addComment} value={comment} onChange={(e) => setComment(e.target.value)} />
                 <Button size="sm" disabled={!comment.trim()} onClick={sendComment}>{S.taskPanel.send}</Button>
               </div>
             </div>
@@ -196,12 +196,12 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
           {tab === "links" && (
             <ul className="space-y-2">
               {detail.links.map((l) => (
-                <li key={l.id}><a href={l.url} target="_blank" rel="noreferrer" className="card px-3 py-2 flex items-center gap-2 text-sm text-primary hover:underline"><Paperclip size={16} /> {l.label}</a></li>
+                <li key={l.id}><a href={l.url} target="_blank" rel="noreferrer" className="card px-3 py-2 flex items-center gap-2 text-body text-primary hover:underline"><Paperclip size={16} /> {l.label}</a></li>
               ))}
               {linkOpen ? (
                 <li className="space-y-2">
-                  <input className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.taskPanel.linkLabel} aria-label={S.taskPanel.linkLabel} value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} />
-                  <input className="h-11 w-full rounded-card border border-border px-3 text-base md:text-sm" placeholder={S.taskPanel.linkUrl} aria-label={S.taskPanel.linkUrl} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
+                  <input className="h-control w-full rounded-card border border-border px-3 text-body" placeholder={S.taskPanel.linkLabel} aria-label={S.taskPanel.linkLabel} value={linkLabel} onChange={(e) => setLinkLabel(e.target.value)} />
+                  <input className="h-control w-full rounded-card border border-border px-3 text-body" placeholder={S.taskPanel.linkUrl} aria-label={S.taskPanel.linkUrl} value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
                   <div className="flex gap-2">
                     <Button size="sm" onClick={sendLink}>{S.taskPanel.addLink}</Button>
                     <Button size="sm" variant="ghost" onClick={() => setLinkOpen(false)}>{S.common.cancel}</Button>
@@ -215,7 +215,7 @@ export function TaskPanel({ task: opened, onClose }: { task: Task; onClose: () =
           {tab === "history" && (
             <ul className="space-y-2">
               {detail.activity.map((a) => (
-                <li key={a.id} className="flex items-start gap-2 text-sm"><History size={16} className="mt-0.5 text-secondary shrink-0" /> <span>{a.text}</span></li>
+                <li key={a.id} className="flex items-start gap-2 text-body"><History size={16} className="mt-0.5 text-secondary shrink-0" /> <span>{a.text}</span></li>
               ))}
             </ul>
           )}

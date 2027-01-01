@@ -32,7 +32,12 @@ These rules are the contract for every phase. If a feature idea conflicts with a
 
 - Palette (exact): background `#F7F8FA`, surface `#FFFFFF`, border `#E3E6EB`, text `#16181D`, secondary text `#5B6270`, primary `#2F5BEA` (white text), free `#0F7047` on `#E7F6EE`, warning `#8A5A00` on `#FFF3D6`, overdue `#B42318` on `#FDECEA`.
 - Fonts: Plus Jakarta Sans (headings) and Inter (body). Body ≥16px, nothing below 13px.
-- Spacing on a 4/8 grid. Radius 12px cards. Light shadows only.
+- Spacing on an 8-point grid: 8, 16, 24, 32, 48, 64 (4px only inside small controls). Control heights 40px desktop, 48px phone. No arbitrary values such as `p-[13px]`.
+- Type scale: exactly four sizes — title 28/36, heading 20/28, body 16/24, caption 13/16. Weights 400, 600, 700 (500 exists in Inter for quiet mid-weight labels). Tabular figures for times and counts.
+- Radius 8px controls, 12px panels. Light shadows only.
+- **Layered glass is allowed only where `skills/premium-ui/SKILL.md` describes it** — sidebar, phone top and bottom bars, drawer, dialogs, popovers, menus. Light: white at 72% opacity, 16px blur, 1px `#E3E6EB` border, one soft shadow; drawer/dialog text areas at ≥92% opacity; solid fallback without `backdrop-filter` and for reduced transparency. Never glass on person cards, task rows, tables, charts or form fields.
+- **Ambient light**: one fixed, static layer behind the app — two very soft radial glows (accent blue ~8%, green ~5%) on `#F7F8FA` in opposite corners. No animation, never above content. If a user notices it before the content, it is too strong.
+- Keep out: gradient text, neon glows, glass on content, emoji icons, decorative badges and dots, uppercase tracked labels, animation without feedback value.
 - Desktop: slim left sidebar. Phone: bottom tab bar. Touch targets ≥44px.
 - Accessibility: WCAG 2.1 AA, full keyboard support, visible focus rings, status never colour-alone.
 

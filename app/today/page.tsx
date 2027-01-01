@@ -75,8 +75,8 @@ export default function TodayPage() {
         <AssignButton />
       </PageHeader>
 
-      {/* Filters: one row, pressed when active. Press again to show everyone. */}
-      <div role="group" aria-label={S.today.filterLabel} className="mt-6 flex flex-wrap gap-2">
+      {/* Filters: one row, pressed when active. Press again to show everyone. 40px desktop / 48px phone. */}
+      <div role="group" aria-label={S.today.filterLabel} className="mt-8 flex flex-wrap gap-2">
         {filters.map((f) => {
           const pressed = filter === f.id;
           return (
@@ -86,7 +86,7 @@ export default function TodayPage() {
               aria-pressed={pressed}
               onClick={() => setFilter(pressed ? null : f.id)}
               className={cn(
-                "inline-flex h-11 items-center gap-2 rounded-card border px-4 text-sm font-medium transition-colors duration-150",
+                "inline-flex h-control items-center gap-2 rounded-card border px-4 text-body font-medium transition-colors duration-150 max-md:min-h-12",
                 pressed ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface text-ink hover:bg-bg",
               )}
             >
@@ -98,30 +98,30 @@ export default function TodayPage() {
       </div>
 
       {needsAction.length > 0 && (
-        <div className="mt-4 flex items-start gap-3 card px-4 py-3" role="status">
-          <TriangleAlert size={18} className="mt-0.5 shrink-0 text-warn-fg" aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-sm">
-            <span className="font-medium">{S.today.needsAction}: </span>
+        <div className="mt-4 flex flex-wrap items-center gap-4 card px-4 py-4" role="status">
+          <TriangleAlert size={20} className="shrink-0 text-warn-fg" aria-hidden="true" />
+          <p className="min-w-0 flex-1 text-body">
+            <span className="font-semibold">{S.today.needsAction}: </span>
             <span className="text-secondary">{needsAction.join(" · ")}</span>
           </p>
-          <Link href="/tasks" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline">
+          <Link href="/tasks" className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-card px-2 text-body font-medium text-primary hover:bg-primary-soft max-md:min-h-12">
             {S.today.viewTasks} <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
       )}
 
-      <div className="mt-4">
+      <div className="mt-6">
         <ApprovalsCard />
       </div>
 
       {/* People */}
-      <div className="mt-4">
+      <div className="mt-6">
         {active.length === 0 ? (
           <EmptyList text={S.today.noPeople} />
         ) : visible.length === 0 ? (
           <EmptyList text={filter ? emptyText[filter] : S.today.noPeople} />
         ) : (
-          <ul aria-label={S.today.title} className="space-y-3">
+          <ul aria-label={S.today.title} className="space-y-4">
               {visible.map((r) => (
                 <PersonRow
                   key={r.day.person.id}
@@ -136,7 +136,7 @@ export default function TodayPage() {
           </ul>
         )}
         {active.length > 0 && visible.length > 0 && (
-          <p className="mt-3 text-xs text-secondary">{S.today.timelineHint}</p>
+          <p className="mt-4 text-caption text-secondary">{S.today.timelineHint}</p>
         )}
       </div>
 
@@ -150,9 +150,9 @@ export default function TodayPage() {
 
 function EmptyList({ text }: { text: string }) {
   return (
-    <div className="card flex flex-col items-start gap-3 p-6">
-      <p className="text-sm text-secondary">{text}</p>
-      <Link href="/people" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+    <div className="card flex flex-col items-start gap-4 p-6">
+      <p className="text-body text-secondary">{text}</p>
+      <Link href="/people" className="inline-flex min-h-10 items-center gap-1 rounded-card px-1 text-body font-medium text-primary hover:bg-primary-soft max-md:min-h-12">
         {S.today.goToPeople} <ArrowRight size={16} aria-hidden="true" />
       </Link>
     </div>
