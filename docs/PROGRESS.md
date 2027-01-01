@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2027-01-01 (after the Premium UI pass merged on `main`).
+Last updated: 2026-12-31 (after PR #7, merge `7d986a6` on `main`).
 
 ## At a glance
 
@@ -14,7 +14,7 @@ Last updated: 2027-01-01 (after the Premium UI pass merged on `main`).
 | Redesign Steps 1–5 | Built; Step 5 verified on sample data only | Yes (PR #6, PR #7) | n/a |
 | Feature 1 — Find a time | Complete; approved | Yes | n/a |
 | Feature 2 — Holds (pencil-in) | Complete; approved. Live-data browser checks not yet run | Yes (PR #7) | Applied (`20261231154114_holds`) |
-| Premium UI pass (Steps 1–4) | Complete; approved. Every screen on the four sizes and the 8-point grid | Yes | n/a |
+
 Open items are listed at the end of this file.
 
 ## Repository map
@@ -111,17 +111,12 @@ Status: complete and approved.
 | `next build` | Pass | Branch, with font stub (stub reverted) |
 | Database suites (PGlite, run against migrations in order) | Pass, all six | Before the holds rename |
 | Accessibility audit (axe-core) | No violations on main screens, sample data | Step 5 |
-| Premium UI census (computed styles, 1366 + 390) | Type 28/20/16/13, controls 40/48, zero off-grid spacing, radii 8/12, glass on floating layers only | Steps 2–4 |
-| Keyboard walk (Calendar, Tasks, My Day, People, Settings) | Focus order sidebar → shell → page, 2px primary ring + 2px offset on every stop, smallest stop 40px | Step 3–4 |
-| Contrast with glass and glow in place | AA on every pair; lowest `warn-fg` on `warn-bg` 5.37 | Step 3 |
-| `next build` in the sandbox | Fails only on the Google Fonts fetch (sandbox blocks fonts.googleapis.com); unchanged by this pass | Steps 2–4 |
 
 ## Deployment
 
 - Vercel project **dayboard** (team: Roshan's Projects), production URL https://dayboard-liart.vercel.app.
 - The GitHub repo is connected: production deploys from `main`, and pull requests get preview deployments.
-- Production deployment of `7d986a6` (PR #7) started on 2026-12-31.
-- The Premium UI pass merged into `main` on 2027-01-01 and deploys from it; the client tested the flow end to end and approved it.
+- Production deployment of `7d986a6` (PR #7) started on 2026-12-31 and was still building at the last check. Not yet confirmed live.
 
 ## Premium UI pass (complete; approved — `skills/premium-ui/SKILL.md`)
 
@@ -183,6 +178,22 @@ Status: complete and approved.
 ## Change log (recent)
 
 - 2027-01-01 — Premium UI pass merged: design tokens (four type sizes, 40/48px controls, 8-point grid, 8/12 radii), layered glass on floating layers only, ambient light moved to the page background after the blank-preview hotfix, and every screen — Today, Calendar, Tasks, My Day, the Assign and task drawers, People, Settings, Reminders, login and onboarding — moved onto the tokens. Client-tested and approved.
+- 2026-12-31 — PR #7 merged: holds (database and client), Find a time, Today card redesign, 390px task-label fix, Step 5 accessibility. Hold migration applied to production.
+- 2026-12-31 — PR #6 merged: redesign (Today, Calendar, Tasks, My Day, People, Settings, login).
+- 2026-12-31 — PR #5 merged: Phase 5 reminders.
+- 2026-12-30 — PR #3 merged: Phase 4 daily work. PR #4 merged: daily-work E2E test.
+- 2026-12-30 — PR #2 merged: Phase 3 scheduling.
+- 2026-12-28 — PR #1 merged: Phase 1 prototype and Phase 2 (Supabase, live data, flows).
+
+## Open items
+
+- **Live verification:** Step 5 and holds have not been checked on the live app or with real data. Settings and People need a signed-in session.
+- **Reminder sender:** confirm `REMINDER_FROM` uses a verified sending domain before real reminders go out. Update `SETUP.md` to reflect what has been run.
+- **Sandbox access:** the development sandbox cannot reach the Supabase project or the Vercel deployments. Browser checks against live data need that access or a run on a developer machine.
+- **Approvals:** all phases (1–5) and Features 1 and 2 are approved.
+
+## Change log (recent)
+
 - 2026-12-31 — PR #7 merged: holds (database and client), Find a time, Today card redesign, 390px task-label fix, Step 5 accessibility. Hold migration applied to production.
 - 2026-12-31 — PR #6 merged: redesign (Today, Calendar, Tasks, My Day, People, Settings, login).
 - 2026-12-31 — PR #5 merged: Phase 5 reminders.
